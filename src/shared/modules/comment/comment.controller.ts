@@ -1,8 +1,12 @@
-import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
 import { fillDTO } from '../../helpers/index.js';
 import { Logger } from '../../libs/logger/index.js';
-import { BaseController, HttpError, HttpMethod, ValidateDtoMiddleware } from '../../libs/rest/index.js';
+import {
+  BaseController,
+  DocumentExistsMiddleware,
+  HttpMethod,
+  ValidateDtoMiddleware,
+} from '../../libs/rest/index.js';
 import { Component } from '../../types/index.js';
 import { OfferService } from '../offer/index.js';
 import { CommentService } from './comment-service.interface.js';
@@ -29,6 +33,7 @@ export default class CommentController extends BaseController {
       handler: this.create,
       middlewares: [
         new ValidateDtoMiddleware(CreateCommentDto),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId', 'body'),
       ]
     });
   }
@@ -37,17 +42,6 @@ export default class CommentController extends BaseController {
     { body }: CreateCommentRequest,
     res: Response,
   ): Promise<void> {
-    const { offerId } = body;
-    const offer = await this.offerService.findById(offerId);
-
-    if (!offer) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Offer with ID ${offerId} not found.`,
-        'CommentController',
-      );
-    }
-
     const comment = await this.commentService.create(body);
 
     this.created(res, fillDTO(CommentRdo, {

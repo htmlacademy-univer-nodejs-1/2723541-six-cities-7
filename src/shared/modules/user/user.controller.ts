@@ -1,7 +1,15 @@
 import { inject, injectable } from 'inversify';
 import { Logger } from '../../libs/logger/index.js';
 import type { Request, Response } from 'express';
-import { BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware, ValidateDtoMiddleware } from '../../libs/rest/index.js';
+import {
+  BaseController,
+  DocumentExistsMiddleware,
+  HttpError,
+  HttpMethod,
+  UploadFileMiddleware,
+  ValidateDtoMiddleware,
+  ValidateObjectIdMiddleware,
+} from '../../libs/rest/index.js';
 import { Component } from '../../types/index.js';
 import { CreateUserRequest } from './create-user-request.type.js';
 import { UserService } from './user-service.interface.js';
@@ -23,15 +31,37 @@ export class UserController extends BaseController {
     super(logger);
     this.logger.info('Register routes for UserController...');
 
-    this.addRoute({ path: '/register', method: HttpMethod.Post, handler: this.create, middlewares: [new ValidateDtoMiddleware(CreateUserDto)] });
-    this.addRoute({ path: '/login', method: HttpMethod.Post, handler: this.login, middlewares: [new ValidateDtoMiddleware(LoginUserDto)] });
-    this.addRoute({ path: '/logout', method: HttpMethod.Delete, handler: this.logout });
-    this.addRoute({ path: '/status', method: HttpMethod.Get, handler: this.status });
+    this.addRoute({
+      path: '/register',
+      method: HttpMethod.Post,
+      handler: this.create,
+      middlewares: [new ValidateDtoMiddleware(CreateUserDto)]
+    });
+    this.addRoute({
+      path: '/login',
+      method: HttpMethod.Post,
+      handler: this.login,
+      middlewares: [new ValidateDtoMiddleware(LoginUserDto)]
+    });
+    this.addRoute({
+      path: '/logout',
+      method: HttpMethod.Delete,
+      handler: this.logout,
+    });
+    this.addRoute({
+      path: '/status',
+      method: HttpMethod.Get,
+      handler: this.status,
+    });
     this.addRoute({
       path: '/:userId/avatar',
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
-      middlewares: [new ValidateObjectIdMiddleware('userId')],
+      middlewares: [
+        new ValidateObjectIdMiddleware('userId'),
+        new UploadFileMiddleware(this.configService.get('UPLOAD_DIRECTORY'), 'avatar'),
+        new DocumentExistsMiddleware(this.userService, 'User', 'userId'),
+      ],
     });
   }
 
@@ -91,11 +121,28 @@ export class UserController extends BaseController {
     );
   }
 
-  public uploadAvatar(_req: Request, _res: Response): never {
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Avatar upload requires multipart middleware',
-      'UserController',
-    );
+  public async uploadAvatar(
+    req: Request<{ userId: string }>,
+    res: Response,
+  ): Promise<void> {
+    if (!req.file) {
+      throw new HttpError(
+        StatusCodes.BAD_REQUEST,
+        'Avatar file is required.',
+        'UserController',
+      );
+    }
+
+    const avatar = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    const user = await this.userService.updateById(req.params.userId, { avatar });
+
+    if (!user) {
+      throw new Error('User disappeared after the existence check');
+    }
+
+    this.ok(res, fillDTO(UserRdo, {
+      ...user.toObject(),
+      id: user.id,
+    }));
   }
 }

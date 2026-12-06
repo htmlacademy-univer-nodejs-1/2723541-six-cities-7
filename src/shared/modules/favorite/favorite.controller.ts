@@ -6,7 +6,13 @@ import { inject, injectable } from 'inversify';
 import { Types } from 'mongoose';
 import { fillDTO } from '../../helpers/index.js';
 import { Logger } from '../../libs/logger/index.js';
-import { BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware } from '../../libs/rest/index.js';
+import {
+  BaseController,
+  DocumentExistsMiddleware,
+  HttpError,
+  HttpMethod,
+  ValidateObjectIdMiddleware,
+} from '../../libs/rest/index.js';
 import type { OfferEntity, OfferService, ParamOfferId } from '../offer/index.js';
 import { OfferListItemRdo } from '../offer/index.js';
 import { Component } from '../../types/index.js';
@@ -27,14 +33,20 @@ export class FavoriteController extends BaseController {
       path: '/:offerId',
       method: HttpMethod.Put,
       handler: this.create,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ],
     });
 
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Delete,
       handler: this.delete,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ],
     });
   }
 
@@ -52,18 +64,14 @@ export class FavoriteController extends BaseController {
     return userId;
   }
 
-  private createOfferNotFoundError(offerId: string): HttpError {
-    return new HttpError(
-      StatusCodes.NOT_FOUND,
-      `Offer with ID ${offerId} not found.`,
-      'FavoriteController',
-    );
-  }
-
   private toOfferListItemRdo(
-    offer: DocumentType<OfferEntity>,
+    offer: DocumentType<OfferEntity> | null,
     isFavorite: boolean,
   ): OfferListItemRdo {
+    if (!offer) {
+      throw new Error('Offer disappeared after the existence check');
+    }
+
     return fillDTO(OfferListItemRdo, {
       ...offer.toObject(),
       id: offer.id,
@@ -91,10 +99,6 @@ export class FavoriteController extends BaseController {
     const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
-    if (!offer) {
-      throw this.createOfferNotFoundError(offerId);
-    }
-
     await this.favoriteService.add({ userId, offerId });
     this.ok(res, this.toOfferListItemRdo(offer, true));
   }
@@ -107,10 +111,6 @@ export class FavoriteController extends BaseController {
     const { params } = req;
     const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
-
-    if (!offer) {
-      throw this.createOfferNotFoundError(offerId);
-    }
 
     const favorite = await this.favoriteService.remove({ userId, offerId });
 

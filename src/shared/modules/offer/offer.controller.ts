@@ -1,15 +1,14 @@
 import type { DocumentType } from '@typegoose/typegoose';
 import type { Request, Response } from 'express';
-import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
 import { fillDTO } from '../../helpers/index.js';
 import { Logger } from '../../libs/logger/index.js';
 import {
   BaseController,
-  HttpError,
   HttpMethod,
   ValidateObjectIdMiddleware,
   ValidateDtoMiddleware,
+  DocumentExistsMiddleware,
 } from '../../libs/rest/index.js';
 import { CityName, Component } from '../../types/index.js';
 import type { OfferService } from './offer-service.interface.js';
@@ -24,7 +23,6 @@ import { OfferRdo } from './rdo/offer.rdo.js';
 import type { ParamOfferId } from './type/param-offerid.type.js';
 import { CommentRdo, CommentService } from '../comment/index.js';
 import { CreateOfferDto } from './dto/create-offer.dto.js';
-import type { FavoriteService } from '../favorite/index.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -32,7 +30,6 @@ export class OfferController extends BaseController {
     @inject(Component.Logger) protected readonly logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferService,
     @inject(Component.CommentService) private readonly commentService: CommentService,
-    @inject(Component.FavoriteService) private readonly favoriteService: FavoriteService,
   ) {
     super(logger);
     this.logger.info('Register routes for OfferController...');
@@ -49,7 +46,10 @@ export class OfferController extends BaseController {
       path: '/:offerId',
       method: HttpMethod.Get,
       handler: this.show,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')]
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ]
     });
     this.addRoute({
       path: '/:offerId',
@@ -57,32 +57,35 @@ export class OfferController extends BaseController {
       handler: this.update,
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
-        new ValidateDtoMiddleware(UpdateOfferDto)
+        new ValidateDtoMiddleware(UpdateOfferDto),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ]
     });
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Delete,
       handler: this.delete,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')]
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ]
     });
     this.addRoute({
       path: '/:offerId/comments',
       method: HttpMethod.Get,
       handler: this.getComments,
-      middlewares: [new ValidateObjectIdMiddleware('offerId')]
+      middlewares: [
+        new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
+      ]
     });
   }
 
-  private createNotFoundError(offerId: string): HttpError {
-    return new HttpError(
-      StatusCodes.NOT_FOUND,
-      `Offer with ID ${offerId} not found.`,
-      'OfferController',
-    );
-  }
+  private toOfferRdo(offer: DocumentType<OfferEntity> | null): OfferRdo {
+    if (!offer) {
+      throw new Error('Offer disappeared after the existence check');
+    }
 
-  private toOfferRdo(offer: DocumentType<OfferEntity>): OfferRdo {
     return fillDTO(OfferRdo, {
       ...offer.toObject(),
       id: offer.id,
@@ -120,14 +123,6 @@ export class OfferController extends BaseController {
     const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
-    if (! offer) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Offer with id ${offerId} not found.`,
-        'OfferController'
-      );
-    }
-
     this.ok(res, this.toOfferRdo(offer));
   }
 
@@ -138,10 +133,6 @@ export class OfferController extends BaseController {
     const { offerId } = params;
     const offer = await this.offerService.updateById(offerId, body);
 
-    if (!offer) {
-      throw this.createNotFoundError(offerId);
-    }
-
     this.ok(res, this.toOfferRdo(offer));
   }
 
@@ -150,16 +141,7 @@ export class OfferController extends BaseController {
     res: Response,
   ): Promise<void> {
     const { offerId } = params;
-    const offer = await this.offerService.deleteById(offerId);
-
-    if (!offer) {
-      throw this.createNotFoundError(offerId);
-    }
-
-    await Promise.all([
-      this.commentService.deleteByOfferId(offerId),
-      this.favoriteService.deleteByOfferId(offerId),
-    ]);
+    await this.offerService.deleteById(offerId);
 
     this.noContent(res);
   }
@@ -175,16 +157,6 @@ export class OfferController extends BaseController {
     res: Response,
   ): Promise<void> {
     const { offerId } = params;
-    const offer = await this.offerService.findById(offerId);
-
-    if (!offer) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Offer with ID ${offerId} not found.`,
-        'OfferController',
-      );
-    }
-
     const comments = await this.commentService.findByOfferId(offerId);
 
     this.ok(

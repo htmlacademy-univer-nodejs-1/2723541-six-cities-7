@@ -32,6 +32,10 @@ export class DefaultUserService implements UserService {
     return this.userModel.findById(id);
   }
 
+  public async exists(documentId: string): Promise<boolean> {
+    return (await this.userModel.exists({ _id: documentId })) !== null;
+  }
+
   public async findOrCreate(dto: CreateUserDto, salt: string): Promise<DocumentType<UserEntity>> {
     const existedUser = await this.findByEmail(dto.email);
     if (existedUser) {

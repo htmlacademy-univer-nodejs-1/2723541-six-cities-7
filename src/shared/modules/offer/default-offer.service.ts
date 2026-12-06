@@ -44,6 +44,10 @@ export class DefaultOfferService implements OfferService {
     return foundOffer ?? null;
   }
 
+  public async exists(documentId: string): Promise<boolean> {
+    return (await this.offerModel.exists({ _id: documentId })) !== null;
+  }
+
   find(limit?: number | undefined): Promise<DocumentType<OfferEntity>[]> {
     return this.offerModel
       .find()

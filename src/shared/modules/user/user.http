@@ -1,4 +1,8 @@
 # Пользователи
+
+@baseUrl = http://localhost:4000
+@userId = 000000000000000000000000
+
 ## Создать нового пользователя
 
 POST http://localhost:4000/users/register HTTP/1.1
@@ -35,5 +39,19 @@ DELETE http://localhost:4000/users/logout HTTP/1.1
 ## Проверить состояние пользователя
 
 GET http://localhost:4000/users/status HTTP/1.1
+
+###
+
+## Загрузить аватар пользователя
+
+POST {{baseUrl}}/users/{{userId}}/avatar HTTP/1.1
+Content-Type: multipart/form-data; boundary=AvatarBoundary
+
+--AvatarBoundary
+Content-Disposition: form-data; name="avatar"; filename="avatar-max.jpg"
+Content-Type: image/jpeg
+
+< ../../../../markup/img/avatar-max.jpg
+--AvatarBoundary--
 
 ###
