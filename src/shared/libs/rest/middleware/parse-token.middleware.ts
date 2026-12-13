@@ -1,46 +1,36 @@
 import { NextFunction, Request, Response } from 'express';
-import { jwtVerify } from 'jose';
 import { StatusCodes } from 'http-status-codes';
-import { createSecretKey } from 'node:crypto';
 import { Middleware } from './middleware.interface.js';
 import { HttpError } from '../errors/index.js';
-import { TokenPayload } from '../../../modules/auth/index.js';
-
-function isTokenPayload(payload: unknown): payload is TokenPayload {
-  return (
-    (typeof payload === 'object' && payload !== null) &&
-    ('email' in payload && typeof payload.email === 'string') &&
-    ('firstname' in payload && typeof payload.firstname === 'string') &&
-    ('lastname' in payload && typeof payload.lastname === 'string') &&
-    ('id' in payload && typeof payload.id === 'string')
-  );
-}
+import type { AuthService } from '../../../modules/auth/index.js';
 
 export class ParseTokenMiddleware implements Middleware {
-  constructor(private readonly jwtSecret: string) {}
+  constructor(private readonly authService: AuthService) {}
 
   public async execute(req: Request, _res: Response, next: NextFunction): Promise<void> {
-    const authorizationHeader = req.headers?.authorization?.split(' ');
+    const authorizationHeader = req.headers.authorization;
+
     if (!authorizationHeader) {
-      return next();
+      next();
+      return;
     }
 
-    const [, token] = authorizationHeader;
+    const [scheme, token] = authorizationHeader.split(' ');
+
+    if (scheme?.toLowerCase() !== 'bearer' || !token) {
+      next(new HttpError(
+        StatusCodes.UNAUTHORIZED,
+        'Authorization header must use the Bearer scheme.',
+        'ParseTokenMiddleware',
+      ));
+      return;
+    }
 
     try {
-      const { payload } = await jwtVerify(token, createSecretKey(this.jwtSecret, 'utf-8'));
-
-      if (isTokenPayload(payload)) {
-        req.tokenPayload = { ...payload };
-        return next();
-      }
-    } catch {
-
-      return next(new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        'Invalid token',
-        'AuthenticateMiddleware')
-      );
+      req.tokenPayload = await this.authService.verifyToken(token);
+      return next();
+    } catch (error) {
+      return next(error);
     }
   }
 }

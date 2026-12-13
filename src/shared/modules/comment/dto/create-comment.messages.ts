@@ -12,7 +12,4 @@ export const CreateCommentValidationMessage = {
   offerId: {
     invalidId: 'Offer ID must be a valid MongoDB ObjectId',
   },
-  userId: {
-    invalidId: 'User ID must be a valid MongoDB ObjectId',
-  },
 } as const;

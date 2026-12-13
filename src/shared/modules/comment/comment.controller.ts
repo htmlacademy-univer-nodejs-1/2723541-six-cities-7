@@ -6,6 +6,7 @@ import {
   DocumentExistsMiddleware,
   HttpMethod,
   ValidateDtoMiddleware,
+  PrivateRouteMiddleware,
 } from '../../libs/rest/index.js';
 import { Component } from '../../types/index.js';
 import { OfferService } from '../offer/index.js';
@@ -14,6 +15,7 @@ import { CreateCommentRequest } from './types/create-comment-request.type.js';
 import type { Response } from 'express';
 import { CommentRdo } from './rdo/comment.rdo.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
+import { getTokenPayload } from '../auth/index.js';
 
 
 @injectable()
@@ -32,6 +34,7 @@ export default class CommentController extends BaseController {
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateDtoMiddleware(CreateCommentDto),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId', 'body'),
       ]
@@ -39,10 +42,11 @@ export default class CommentController extends BaseController {
   }
 
   public async create(
-    { body, tokenPayload }: CreateCommentRequest,
+    req: CreateCommentRequest,
     res: Response,
   ): Promise<void> {
-    const comment = await this.commentService.create({ ...body, userId: tokenPayload.id });
+    const { id: userId } = getTokenPayload(req);
+    const comment = await this.commentService.create({ ...req.body, userId });
 
     this.created(res, fillDTO(CommentRdo, {
       ...comment.toObject(),

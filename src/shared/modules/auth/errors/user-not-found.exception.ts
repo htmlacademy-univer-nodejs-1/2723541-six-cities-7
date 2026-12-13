@@ -3,6 +3,6 @@ import { BaseUserException } from './base-user.exception.js';
 
 export class UserNotFoundException extends BaseUserException {
   constructor() {
-    super(StatusCodes.NOT_FOUND, 'User not found');
+    super(StatusCodes.UNAUTHORIZED, 'Incorrect user name or password');
   }
 }

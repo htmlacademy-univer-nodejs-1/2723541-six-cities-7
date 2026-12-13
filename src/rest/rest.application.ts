@@ -7,6 +7,7 @@ import { DatabaseClient } from '../shared/libs/database-client/index.js';
 import express, { Express } from 'express';
 import { Controller, ExceptionFilter } from '../shared/libs/rest/index.js';
 import { ParseTokenMiddleware } from '../shared/libs/rest/middleware/parse-token.middleware.js';
+import type { AuthService } from '../shared/modules/auth/index.js';
 
 @injectable()
 export class RestApplication {
@@ -21,7 +22,8 @@ export class RestApplication {
     @inject(Component.OfferController) private readonly offerController: Controller,
     @inject(Component.FavoriteController) private readonly favoriteController: Controller,
     @inject(Component.CommentController) private readonly commentController: Controller,
-    @inject(Component.AuthExceptionFilter) private readonly authExceptionFilter: ExceptionFilter
+    @inject(Component.AuthExceptionFilter) private readonly authExceptionFilter: ExceptionFilter,
+    @inject(Component.AuthService) private readonly authService: AuthService,
   ) {
     this.server = express();
   }
@@ -44,7 +46,7 @@ export class RestApplication {
   }
 
   public async _initMiddleware() {
-    const authenticateMiddleware = new ParseTokenMiddleware(this.config.get('JWT_SECRET'));
+    const authenticateMiddleware = new ParseTokenMiddleware(this.authService);
     this.server.use(express.json());
     this.server.use(
       '/uploads',
@@ -61,8 +63,8 @@ export class RestApplication {
   }
 
   public async _initExceptionFilters() {
-    this.server.use(this.appExceptionFilter.catch.bind(this.appExceptionFilter));
     this.server.use(this.authExceptionFilter.catch.bind(this.authExceptionFilter));
+    this.server.use(this.appExceptionFilter.catch.bind(this.appExceptionFilter));
   }
 
   public async init() {

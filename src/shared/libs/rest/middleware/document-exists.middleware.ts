@@ -4,7 +4,7 @@ import { NextFunction, Request, Response } from 'express';
 import { HttpError } from '../errors/http-error.js';
 import { StatusCodes } from 'http-status-codes';
 
-type DocumentIdSource = 'params' | 'body';
+type DocumentIdSource = 'params' | 'body' | 'tokenPayload';
 
 export class DocumentExistsMiddleware implements Middleware {
   constructor(

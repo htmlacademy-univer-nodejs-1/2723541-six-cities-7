@@ -6,9 +6,9 @@ import {
   DocumentExistsMiddleware,
   HttpError,
   HttpMethod,
+  PrivateRouteMiddleware,
   UploadFileMiddleware,
   ValidateDtoMiddleware,
-  ValidateObjectIdMiddleware,
 } from '../../libs/rest/index.js';
 import { Component } from '../../types/index.js';
 import { CreateUserRequest } from './create-user-request.type.js';
@@ -22,6 +22,7 @@ import { CreateUserDto } from './index.js';
 import { LoginUserDto } from './dto/login-user.dto.js';
 import { AuthService } from '../auth/auth-service.interface.js';
 import { LoggedUserRdo } from './rdo/logged-user.rdo.js';
+import { getTokenPayload } from '../auth/index.js';
 
 @injectable()
 export class UserController extends BaseController {
@@ -55,15 +56,16 @@ export class UserController extends BaseController {
       path: '/status',
       method: HttpMethod.Get,
       handler: this.status,
+      middlewares: [new PrivateRouteMiddleware()],
     });
     this.addRoute({
-      path: '/:userId/avatar',
+      path: '/avatar',
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
       middlewares: [
-        new ValidateObjectIdMiddleware('userId'),
+        new PrivateRouteMiddleware(),
         new UploadFileMiddleware(this.configService.get('UPLOAD_DIRECTORY'), 'avatar'),
-        new DocumentExistsMiddleware(this.userService, 'User', 'userId'),
+        new DocumentExistsMiddleware(this.userService, 'User', 'id', 'tokenPayload'),
       ],
     });
   }
@@ -108,16 +110,26 @@ export class UserController extends BaseController {
     this.noContent(res);
   }
 
-  public status(_req: Request, _res: Response): never {
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'User status requires authentication middleware',
-      'UserController',
-    );
+  public async status(req: Request, res: Response): Promise<void> {
+    const { id } = getTokenPayload(req);
+    const user = await this.userService.findById(id);
+
+    if (!user) {
+      throw new HttpError(
+        StatusCodes.UNAUTHORIZED,
+        'Unauthorized',
+        'UserController',
+      );
+    }
+
+    this.ok(res, fillDTO(UserRdo, {
+      ...user.toObject(),
+      id: user.id,
+    }));
   }
 
   public async uploadAvatar(
-    req: Request<{ userId: string }>,
+    req: Request,
     res: Response,
   ): Promise<void> {
     if (!req.file) {
@@ -128,8 +140,9 @@ export class UserController extends BaseController {
       );
     }
 
+    const { id } = getTokenPayload(req);
     const avatar = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
-    const user = await this.userService.updateById(req.params.userId, { avatar });
+    const user = await this.userService.updateById(id, { avatar });
 
     if (!user) {
       throw new Error('User disappeared after the existence check');
@@ -140,4 +153,5 @@ export class UserController extends BaseController {
       id: user.id,
     }));
   }
+
 }

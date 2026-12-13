@@ -3,7 +3,6 @@ import type { DocumentType } from '@typegoose/typegoose';
 import type { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
-import { Types } from 'mongoose';
 import { fillDTO } from '../../helpers/index.js';
 import { Logger } from '../../libs/logger/index.js';
 import {
@@ -11,12 +10,14 @@ import {
   DocumentExistsMiddleware,
   HttpError,
   HttpMethod,
+  PrivateRouteMiddleware,
   ValidateObjectIdMiddleware,
 } from '../../libs/rest/index.js';
 import type { OfferEntity, OfferService, ParamOfferId } from '../offer/index.js';
 import { OfferListItemRdo } from '../offer/index.js';
 import { Component } from '../../types/index.js';
 import type { FavoriteService } from './favorite-service.interface.js';
+import { getTokenPayload } from '../auth/index.js';
 
 @injectable()
 export class FavoriteController extends BaseController {
@@ -28,12 +29,18 @@ export class FavoriteController extends BaseController {
     super(logger);
     this.logger.info('Register routes for FavoriteController...');
 
-    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.index });
+    this.addRoute({
+      path: '/',
+      method: HttpMethod.Get,
+      handler: this.index,
+      middlewares: [new PrivateRouteMiddleware()],
+    });
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Put,
       handler: this.create,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
@@ -44,24 +51,11 @@ export class FavoriteController extends BaseController {
       method: HttpMethod.Delete,
       handler: this.delete,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
     });
-  }
-
-  private getUserId(req: Request): string {
-    const userId = req.get('X-User-Id');
-
-    if (!userId || !Types.ObjectId.isValid(userId)) {
-      throw new HttpError(
-        StatusCodes.BAD_REQUEST,
-        'X-User-Id header must contain a valid user ID.',
-        'FavoriteController',
-      );
-    }
-
-    return userId;
   }
 
   private toOfferListItemRdo(
@@ -80,7 +74,7 @@ export class FavoriteController extends BaseController {
   }
 
   public async index(req: Request, res: Response): Promise<void> {
-    const userId = this.getUserId(req);
+    const { id: userId } = getTokenPayload(req);
     const favorites = await this.favoriteService.findByUserId(userId);
     const offers = favorites
       .map((favorite) => favorite.offerId)
@@ -94,7 +88,7 @@ export class FavoriteController extends BaseController {
     req: Request<ParamOfferId>,
     res: Response,
   ): Promise<void> {
-    const userId = this.getUserId(req);
+    const { id: userId } = getTokenPayload(req);
     const { params } = req;
     const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
@@ -107,7 +101,7 @@ export class FavoriteController extends BaseController {
     req: Request<ParamOfferId>,
     res: Response,
   ): Promise<void> {
-    const userId = this.getUserId(req);
+    const { id: userId } = getTokenPayload(req);
     const { params } = req;
     const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
