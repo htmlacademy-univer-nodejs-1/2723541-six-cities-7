@@ -51,9 +51,6 @@ export const CreateOfferValidationMessage = {
     invalid: 'Amenities contain an unsupported value',
     notUnique: 'Amenities must contain unique values',
   },
-  authorId: {
-    invalidId: 'Author ID must be a valid MongoDB ObjectId',
-  },
   location: {
     invalidFormat: 'Location must be a valid location object',
     invalidLatitude: 'Latitude must be a number from -90 to 90',

@@ -294,10 +294,7 @@ paths:
         '401':
           $ref: '#/components/responses/unauthorized'
 
-  /users/{userId}/avatar:
-    parameters:
-      - $ref: '#/components/parameters/userId'
-
+  /users/avatar:
     post:
       tags: [users]
       operationId: uploadAvatar
@@ -408,16 +405,6 @@ components:
         type: string
         pattern: '^[0-9a-fA-F]{24}$'
       example: 6329c3d6a04ab1061c6425ea
-
-    userId:
-      name: userId
-      in: path
-      required: true
-      description: Идентификатор пользователя.
-      schema:
-        type: string
-        pattern: '^[0-9a-fA-F]{24}$'
-      example: 6329c3d6a04ab1061c6425eb
 
     city:
       name: city
@@ -847,18 +834,12 @@ components:
         - type: object
           required:
             - offerId
-            - userId
           properties:
             offerId:
               type: string
               pattern: '^[0-9a-fA-F]{24}$'
               description: Идентификатор предложения.
               example: 6329c3d6a04ab1061c6425ea
-            userId:
-              type: string
-              pattern: '^[0-9a-fA-F]{24}$'
-              description: Идентификатор автора комментария.
-              example: 6329c3d6a04ab1061c6425eb
       unevaluatedProperties: false
 
     comment:

@@ -8,7 +8,6 @@ import {
   IsDateString,
   IsEnum,
   IsInt,
-  IsMongoId,
   IsObject,
   IsString,
   IsUrl,
@@ -78,11 +77,10 @@ export class CreateOfferDto {
   @IsEnum(Amenity, { each: true, message: CreateOfferValidationMessage.amenities.invalid })
   public amenities: Amenity[];
 
-  @IsMongoId({ message: CreateOfferValidationMessage.authorId.invalidId })
-  public authorId: string;
-
   @IsObject({ message: CreateOfferValidationMessage.location.invalidFormat })
   @ValidateNested({ message: CreateOfferValidationMessage.location.invalidFormat })
   @Type(() => LocationDto)
   public location: LocationDto;
+
+  public authorId: string;
 }
