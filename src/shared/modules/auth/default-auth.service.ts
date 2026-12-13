@@ -12,6 +12,7 @@ import type { Config, RestSchema } from '../../libs/config/index.js';
 import { HttpError } from '../../libs/rest/index.js';
 import { StatusCodes } from 'http-status-codes';
 import { JWT_ALGORITHM, JWT_EXPIRES_IN } from './auth.constant.js';
+import { UserNotFoundException, UserPasswordIncorrectException } from './errors/index.js';
 
 @injectable()
 export class DefaultAuthService implements AuthService {
@@ -23,14 +24,6 @@ export class DefaultAuthService implements AuthService {
 
   private getSecretKey(): crypto.KeyObject {
     return crypto.createSecretKey(this.config.get('JWT_SECRET'), 'utf-8');
-  }
-
-  private createUnauthorizedError(): HttpError {
-    return new HttpError(
-      StatusCodes.UNAUTHORIZED,
-      'Invalid email or password.',
-      'DefaultAuthService',
-    );
   }
 
   public async authenticate(user: DocumentType<UserEntity>): Promise<string> {
@@ -52,12 +45,12 @@ export class DefaultAuthService implements AuthService {
 
     if (!user) {
       this.logger.warn(`User with ${dto.email} not found`);
-      throw this.createUnauthorizedError();
+      throw new UserNotFoundException();
     }
 
     if (!user.verifyPassword(dto.password, this.config.get('SALT'))) {
       this.logger.warn(`Incorrect password for ${dto.email}`);
-      throw this.createUnauthorizedError();
+      throw new UserPasswordIncorrectException();
     }
 
     return user;
