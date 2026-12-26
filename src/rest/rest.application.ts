@@ -1,6 +1,6 @@
 import { Logger } from '../shared/libs/logger/index.js';
 import { Config, RestSchema } from '../shared/libs/config/index.js';
-import { getMongoURI } from '../shared/helpers/database.js';
+import { getFullServerPath, getMongoURI } from '../shared/helpers/index.js';
 import { inject, injectable } from 'inversify';
 import { Component } from '../shared/types/index.js';
 import { DatabaseClient } from '../shared/libs/database-client/index.js';
@@ -73,6 +73,7 @@ export class RestApplication {
   public async init() {
     this.logger.info('Application initialized');
     this.logger.info(`Get value from env $PORT: ${this.config.get('PORT')}`);
+    this.logger.info(`Get value from env $HOST: ${this.config.get('HOST')}`);
 
     this.logger.info('Initializing database connection...');
     await this._initDb();
@@ -92,6 +93,6 @@ export class RestApplication {
 
     this.logger.info('Initializing server...');
     await this._initServer();
-    this.logger.info(`🚀 Server started on http://localhost:${this.config.get('PORT')}`);
+    this.logger.info(`🚀 Server started on ${getFullServerPath(this.config.get('HOST'), this.config.get('PORT'))}`);
   }
 }
