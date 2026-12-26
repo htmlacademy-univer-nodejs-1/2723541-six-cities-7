@@ -1,10 +1,7 @@
 import {
   IsEmail,
   IsEnum,
-  IsOptional,
   IsString,
-  IsUrl,
-  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -19,13 +16,6 @@ export class CreateUserDto {
 
   @IsEmail({}, { message: CreateUserValidationMessage.email.invalidFormat })
   public email: string;
-
-  @IsOptional()
-  @IsUrl({}, { message: CreateUserValidationMessage.avatar.invalidFormat })
-  @Matches(/\.(jpe?g|png)(\?.*)?$/i, {
-    message: CreateUserValidationMessage.avatar.invalidExtension,
-  })
-  public avatar?: string;
 
   @IsString({ message: CreateUserValidationMessage.password.invalidFormat })
   @MinLength(6, { message: CreateUserValidationMessage.password.minLength })
