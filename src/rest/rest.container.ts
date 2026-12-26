@@ -3,9 +3,10 @@ import { Config, RestConfig, RestSchema } from '../shared/libs/config/index.js';
 import { DatabaseClient } from '../shared/libs/database-client/index.js';
 import { MongoDatabaseClient } from '../shared/libs/database-client/mongo.database-client.js';
 import { Logger, PinoLogger } from '../shared/libs/logger/index.js';
-import { AppExceptionFilter, ExceptionFilter } from '../shared/libs/rest/index.js';
 import { Component } from '../shared/types/index.js';
 import { RestApplication } from './rest.application.js';
+import { AppExceptionFilter, ExceptionFilter, ValidationExceptionFilter } from '../shared/libs/rest/index.js';
+import { HttpErrorExceptionFilter } from '../shared/libs/rest/exception-filter/http-error.exception-filter.js';
 
 export function createRestContainer(): Container {
   const container = new Container();
@@ -24,6 +25,12 @@ export function createRestContainer(): Container {
     .inSingletonScope();
   container.bind<ExceptionFilter>(Component.ExceptionFilter)
     .to(AppExceptionFilter)
+    .inSingletonScope();
+  container.bind<ExceptionFilter>(Component.HttpExceptionFilter)
+    .to(HttpErrorExceptionFilter)
+    .inSingletonScope();
+  container.bind<ExceptionFilter>(Component.ValidationExceptionFilter)
+    .to(ValidationExceptionFilter)
     .inSingletonScope();
 
   return container;
