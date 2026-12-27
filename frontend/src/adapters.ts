@@ -19,7 +19,7 @@ export type ApiOffer = ApiOfferListItem & {
   roomsCount: number;
   guestsCount: number;
   amenities: string[];
-  author: ApiUser;
+  author: ApiUser | null;
 };
 
 export type ApiComment = {
@@ -54,7 +54,7 @@ export const toOffer = (offer: ApiOffer): Offer => ({
   bedrooms: offer.roomsCount,
   maxAdults: offer.guestsCount,
   goods: offer.amenities,
-  host: toUser(offer.author),
+  host: offer.author ? toUser(offer.author) : null,
 });
 
 export const toOfferRequest = (offer: NewOffer) => ({
