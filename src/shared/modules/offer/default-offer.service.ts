@@ -1,5 +1,6 @@
 import { DocumentType, types } from '@typegoose/typegoose';
 import { inject, injectable } from 'inversify';
+import { Types } from 'mongoose';
 import { Logger } from '../../libs/logger/index.js';
 import { CityName, Component, SortType } from '../../types/index.js';
 import { CreateOfferDto } from './dto/create-offer.dto.js';
@@ -98,37 +99,21 @@ export class DefaultOfferService implements OfferService {
       .exec();
   }
 
-  public async updateRatingAndCommentCount(offerId: string, rating: number): Promise<DocumentType<OfferEntity> | null> {
-    const offer = await this.offerModel.findById(offerId).exec();
+  public async updateRatingAndCommentCount(offerId: string): Promise<void> {
+    const [stats] = await this.commentModel.aggregate<{ count: number; sum: number }>([
+      { $match: { offerId: new Types.ObjectId(offerId) } },
+      { $group: { _id: null, count: { $sum: 1 }, sum: { $sum: '$rating' } } },
+    ]).exec();
 
-    if (!offer) {
-      return null;
+    if (!stats) {
+      return;
     }
 
-    const newCommentCount = offer.commentCount + 1;
-
-    const newRating = Number((
-      (
-        offer.rating * offer.commentCount +
-        rating
-      ) / newCommentCount
-    ).toFixed(1));
-
-    return this.offerModel
-      .findByIdAndUpdate(
-        offerId,
-        {
-          $set: {
-            rating: newRating,
-          },
-          $inc: {
-            commentCount: 1,
-          },
-        },
-        {
-          new: true,
-        }
-      )
-      .exec();
+    const rating = Number((stats.sum / stats.count).toFixed(1));
+    // A slower request must not overwrite a newer count and rating.
+    await this.offerModel.updateOne(
+      { _id: offerId, commentCount: { $lte: stats.count } },
+      { $set: { rating, commentCount: stats.count } },
+    ).exec();
   }
 }

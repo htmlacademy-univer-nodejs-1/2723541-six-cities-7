@@ -607,24 +607,8 @@ components:
         - Towels
         - Fridge
 
-    offerData:
+    offerFields:
       type: object
-      required:
-        - title
-        - description
-        - postDate
-        - city
-        - previewImage
-        - images
-        - isPremium
-        - isFavorite
-        - rating
-        - housingType
-        - roomsCount
-        - guestsCount
-        - price
-        - amenities
-        - location
       properties:
         title:
           type: string
@@ -663,20 +647,6 @@ components:
         isPremium:
           type: boolean
           example: true
-        isFavorite:
-          type: boolean
-          readOnly: true
-          description: Вычисляется относительно текущего пользователя.
-          example: false
-        rating:
-          type: number
-          format: float
-          minimum: 1
-          maximum: 5
-          multipleOf: 0.1
-          readOnly: true
-          description: Средняя оценка из комментариев; до первого комментария равна 1.
-          example: 4.8
         housingType:
           $ref: '#/components/schemas/housingType'
         roomsCount:
@@ -703,6 +673,24 @@ components:
         location:
           $ref: '#/components/schemas/location'
 
+    offerData:
+      allOf:
+        - $ref: '#/components/schemas/offerFields'
+      required:
+        - title
+        - description
+        - postDate
+        - city
+        - previewImage
+        - images
+        - isPremium
+        - housingType
+        - roomsCount
+        - guestsCount
+        - price
+        - amenities
+        - location
+
     createOffer:
       allOf:
         - $ref: '#/components/schemas/offerData'
@@ -710,7 +698,8 @@ components:
 
     updateOffer:
       allOf:
-        - $ref: '#/components/schemas/offerData'
+        - $ref: '#/components/schemas/offerFields'
+      minProperties: 1
       unevaluatedProperties: false
 
     offerListItem:
@@ -782,7 +771,20 @@ components:
             - id
             - author
             - commentCount
+            - isFavorite
+            - rating
           properties:
+            isFavorite:
+              type: boolean
+              readOnly: true
+              description: Вычисляется относительно текущего пользователя.
+            rating:
+              type: number
+              minimum: 1
+              maximum: 5
+              multipleOf: 0.1
+              readOnly: true
+              description: Средняя оценка из комментариев; до первого комментария равна 1.
             id:
               type: string
               pattern: '^[0-9a-fA-F]{24}$'

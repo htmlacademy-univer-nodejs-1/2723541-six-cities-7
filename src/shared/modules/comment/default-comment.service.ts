@@ -25,10 +25,7 @@ export class DefaultCommentService implements CommentService {
 
     const comment = await this.commentModel.create(dto);
 
-    await this.offerService.updateRatingAndCommentCount(
-      dto.offerId,
-      dto.rating
-    );
+    await this.offerService.updateRatingAndCommentCount(dto.offerId);
 
     this.logger.info(`Created comment with ID: ${comment._id}`);
 

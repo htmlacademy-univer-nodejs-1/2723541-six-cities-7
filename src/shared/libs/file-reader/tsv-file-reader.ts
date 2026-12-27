@@ -9,6 +9,12 @@ export class TSVFileReader extends EventEmitter implements FileReader {
     super();
   }
 
+  private async emitLine(line: string): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      this.emit('line', line, resolve, reject);
+    });
+  }
+
   public async read(): Promise<void> {
     const readStream = createReadStream(this.filePath, {
       highWaterMark: CHUNK_SIZE,
@@ -23,14 +29,16 @@ export class TSVFileReader extends EventEmitter implements FileReader {
       remainingData += chunk.toString();
 
       while ((nextLinePosition = remainingData.indexOf('\n')) >= 0) {
-        const completedRow = remainingData.slice(0, nextLinePosition + 1);
-        remainingData = remainingData.slice(++nextLinePosition);
+        const completedRow = remainingData.slice(0, nextLinePosition).replace(/\r$/, '');
+        remainingData = remainingData.slice(nextLinePosition + 1);
+        await this.emitLine(completedRow);
         importedRowCount++;
-
-        await new Promise<void>((resolve, reject) => {
-          this.emit('line', completedRow, resolve, reject);
-        });
       }
+    }
+
+    if (remainingData.length > 0) {
+      await this.emitLine(remainingData);
+      importedRowCount++;
     }
 
     this.emit('end', importedRowCount);

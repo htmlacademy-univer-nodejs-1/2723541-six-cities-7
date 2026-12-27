@@ -154,8 +154,13 @@ export class OfferController extends BaseController {
 
   public async index(req: GetOffersRequest, res: Response): Promise<void> {
     const { query } = req;
-    const parsedLimit = query.limit ? Number.parseInt(query.limit, 10) : undefined;
-    const limit = parsedLimit && parsedLimit > 0 ? parsedLimit : undefined;
+    const limit = query.limit === undefined ? undefined : Number(query.limit);
+    if (limit !== undefined && (
+      typeof query.limit !== 'string' || !/^\d+$/.test(query.limit) ||
+      !Number.isSafeInteger(limit) || limit < 1
+    )) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Limit must be a positive integer.', 'OfferController');
+    }
     const offers = await this.offerService.find(limit);
     const favoriteOfferIds = await this.getFavoriteOfferIds(req.tokenPayload?.id);
 
@@ -214,7 +219,10 @@ export class OfferController extends BaseController {
   }
 
   public async indexPremium(req: Request, res: Response): Promise<void> {
-    const city = String(req.params.city) as CityName;
+    const city = req.params.city as CityName;
+    if (!Object.values(CityName).includes(city)) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Unknown city.', 'OfferController');
+    }
     const offers = await this.offerService.findPremium(city);
     const favoriteOfferIds = await this.getFavoriteOfferIds(req.tokenPayload?.id);
     this.ok(res, offers.map((offer) =>
