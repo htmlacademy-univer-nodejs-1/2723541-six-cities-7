@@ -4,10 +4,10 @@ import { Types } from 'mongoose';
 import { Logger } from '../../libs/logger/index.js';
 import { CityName, Component, SortType } from '../../types/index.js';
 import { CreateOfferDto } from './dto/create-offer.dto.js';
-import { UpdateOfferDto } from './dto/update-offer.dto.js';
+import type { UpdateOfferData } from './dto/update-offer.dto.js';
 import { OfferService } from './offer-service.interface.js';
 import { OfferEntity } from './offer.entity.js';
-import { DEFAULT_OFFER_COUNT, DEFAULT_PREMIUM_OFFER_COUNT, DEFAULT_RATING } from './offer.constant.js';
+import { DEFAULT_OFFER_COUNT, DEFAULT_PREMIUM_OFFER_COUNT, DEFAULT_RATING, RATING_LIMITS } from './offer.constant.js';
 import type { CommentEntity } from '../comment/index.js';
 import type { FavoriteEntity } from '../favorite/index.js';
 
@@ -58,9 +58,9 @@ export class DefaultOfferService implements OfferService {
       .exec();
   }
 
-  updateById(offerId: string, dto: UpdateOfferDto): Promise<DocumentType<OfferEntity> | null> {
+  updateById(offerId: string, dto: UpdateOfferData): Promise<DocumentType<OfferEntity> | null> {
     return this.offerModel
-      .findByIdAndUpdate(offerId, dto, { new: true })
+      .findByIdAndUpdate(offerId, dto, { new: true, runValidators: true })
       .populate(['author'])
       .exec();
   }
@@ -109,7 +109,7 @@ export class DefaultOfferService implements OfferService {
       return;
     }
 
-    const rating = Number((stats.sum / stats.count).toFixed(1));
+    const rating = Number((stats.sum / stats.count).toFixed(RATING_LIMITS.digits));
     // A slower request must not overwrite a newer count and rating.
     await this.offerModel.updateOne(
       { _id: offerId, commentCount: { $lte: stats.count } },

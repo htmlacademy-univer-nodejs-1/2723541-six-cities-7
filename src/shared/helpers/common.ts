@@ -29,6 +29,10 @@ export function getErrorMessage(error: unknown): string {
   return String(error);
 }
 
+export function trimText({ value }: { value: unknown }): unknown {
+  return typeof value === 'string' ? value.trim() : value;
+}
+
 export function fillDTO<T, V>(someDto: ClassConstructor<T>, plainObject: V): T {
   return plainToInstance(someDto, plainObject, { excludeExtraneousValues: true });
 }

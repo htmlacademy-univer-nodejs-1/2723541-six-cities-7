@@ -10,7 +10,5 @@ export * from './rdo/offer-list-item.rdo.js';
 export * from './rdo/offer.rdo.js';
 export * from './type/param-offerid.type.js';
 export * from './dto/create-offer.messages.js';
-export * from './dto/update-offer.messages.js';
 export * from './dto/city.dto.js';
 export * from './dto/location.dto.js';
-export * from './dto/create-offer.dto.js';

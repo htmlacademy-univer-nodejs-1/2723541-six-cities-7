@@ -13,7 +13,7 @@ import {
   Location,
 } from '../../types/index.js';
 import { UserEntity } from '../user/user.entity.js';
-import { DEFAULT_RATING } from './offer.constant.js';
+import { DEFAULT_RATING, OFFER_LIMITS, RATING_LIMITS } from './offer.constant.js';
 
 @modelOptions({ schemaOptions: { _id: false } })
 class LocationEntity implements Location {
@@ -49,16 +49,16 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({
     required: true,
     trim: true,
-    minlength: 10,
-    maxlength: 100,
+    minlength: OFFER_LIMITS.title.min,
+    maxlength: OFFER_LIMITS.title.max,
   })
   public title: string;
 
   @prop({
     required: true,
     trim: true,
-    minlength: 20,
-    maxlength: 1024,
+    minlength: OFFER_LIMITS.description.min,
+    maxlength: OFFER_LIMITS.description.max,
   })
   public description: string;
 
@@ -78,7 +78,7 @@ export class OfferEntity extends defaultClasses.TimeStamps {
     required: true,
     type: () => [String],
     validate: {
-      validator: (images: string[]) => images.length === 6,
+      validator: (images: string[]) => images.length === OFFER_LIMITS.images.max,
       message: 'The offer must contain exactly six images',
     },
   })
@@ -90,8 +90,8 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({
     required: true,
     default: DEFAULT_RATING,
-    min: 1,
-    max: 5,
+    min: RATING_LIMITS.min,
+    max: RATING_LIMITS.max,
   })
   public rating: number;
 
@@ -104,22 +104,22 @@ export class OfferEntity extends defaultClasses.TimeStamps {
 
   @prop({
     required: true,
-    min: 1,
-    max: 8,
+    min: OFFER_LIMITS.roomsCount.min,
+    max: OFFER_LIMITS.roomsCount.max,
   })
   public roomsCount: number;
 
   @prop({
     required: true,
-    min: 1,
-    max: 10,
+    min: OFFER_LIMITS.guestsCount.min,
+    max: OFFER_LIMITS.guestsCount.max,
   })
   public guestsCount: number;
 
   @prop({
     required: true,
-    min: 100,
-    max: 100000,
+    min: OFFER_LIMITS.price.min,
+    max: OFFER_LIMITS.price.max,
   })
   public price: number;
 
@@ -128,7 +128,7 @@ export class OfferEntity extends defaultClasses.TimeStamps {
     type: () => [String],
     enum: Amenity,
     validate: {
-      validator: (amenities: Amenity[]) => amenities.length > 0,
+      validator: (amenities: Amenity[]) => amenities.length >= OFFER_LIMITS.amenities.min,
       message: 'The offer must contain at least one amenity',
     },
   })

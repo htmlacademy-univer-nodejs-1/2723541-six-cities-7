@@ -1,6 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
 import { HttpError } from '../../libs/rest/index.js';
-import type { TokenPayload } from './types/TokenPayload.js';
+import type { TokenPayload } from './types/token-payload.type.js';
 
 type RequestWithTokenPayload = {
   tokenPayload?: TokenPayload;

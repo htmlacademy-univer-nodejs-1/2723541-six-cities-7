@@ -1,5 +1,5 @@
 import { Expose } from 'class-transformer';
-import type { City, HousingType } from '../../../types/index.js';
+import type { City, HousingType, Location } from '../../../types/index.js';
 
 export class OfferListItemRdo {
   @Expose()
@@ -22,6 +22,9 @@ export class OfferListItemRdo {
 
   @Expose()
   public city: City;
+
+  @Expose()
+  public location: Location;
 
   @Expose()
   public previewImage: string;

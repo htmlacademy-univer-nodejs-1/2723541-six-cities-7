@@ -16,14 +16,14 @@ export class PathTransformer {
     @inject(Component.Logger) private readonly logger: Logger,
     @inject(Component.Config) private readonly config: Config<RestSchema>,
   ) {
-    this.logger.info('PathTranformer created!');
+    this.logger.info('PathTransformer created!');
   }
 
-  private hasDefaultImage(value: string) {
+  private static hasDefaultImage(value: string) {
     return DEFAULT_STATIC_IMAGES.includes(value);
   }
 
-  private isStaticProperty(property: string) {
+  private static isStaticProperty(property: string) {
     return STATIC_RESOURCE_FIELDS.includes(property);
   }
 
@@ -41,13 +41,13 @@ export class PathTransformer {
             continue;
           }
 
-          if (this.isStaticProperty(key) && typeof value === 'string' && !/^https?:\/\//i.test(value)) {
+          if (PathTransformer.isStaticProperty(key) && typeof value === 'string' && !/^https?:\/\//i.test(value)) {
             const staticPath = STATIC_FILES_ROUTE;
             const uploadPath = STATIC_UPLOAD_ROUTE;
             const serverHost = this.config.get('HOST');
             const serverPort = this.config.get('PORT');
 
-            const rootPath = this.hasDefaultImage(value) ? staticPath : uploadPath;
+            const rootPath = PathTransformer.hasDefaultImage(value) ? staticPath : uploadPath;
             current[key] = `${getFullServerPath(serverHost, serverPort)}${rootPath}/${value}`;
           }
         }

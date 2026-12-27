@@ -1,26 +1,17 @@
-import { createWriteStream, WriteStream } from 'node:fs';
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 import { FileWriter } from './file-writer.interface.js';
 
 export class TSVFileWriter implements FileWriter {
-  private stream: WriteStream;
+  constructor(private readonly fileName: string) {}
 
-  constructor(fileName: string) {
-    this.stream = createWriteStream(fileName, {
-      flags: 'w',
-      encoding: 'utf8',
-      autoClose: true,
-    });
+  private static *formatRows(rows: Iterable<string>): Generator<string> {
+    for (const row of rows) {
+      yield `${row}\n`;
+    }
   }
 
-  public async write(row: string): Promise<unknown> {
-    const writeSuccess = this.stream.write(`${row}\n`);
-
-    if (!writeSuccess) {
-      return new Promise((resolve) => {
-        this.stream.once('drain', () => resolve(true));
-      });
-    }
-
-    return Promise.resolve();
+  public async write(rows: Iterable<string>): Promise<void> {
+    await pipeline(TSVFileWriter.formatRows(rows), createWriteStream(this.fileName, { encoding: 'utf8' }));
   }
 }

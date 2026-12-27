@@ -713,6 +713,7 @@ components:
         - isFavorite
         - postDate
         - city
+        - location
         - previewImage
         - isPremium
         - rating
@@ -743,6 +744,8 @@ components:
           example: '2026-09-15T10:30:00.000Z'
         city:
           $ref: '#/components/schemas/city'
+        location:
+          $ref: '#/components/schemas/location'
         previewImage:
           type: string
           format: uri

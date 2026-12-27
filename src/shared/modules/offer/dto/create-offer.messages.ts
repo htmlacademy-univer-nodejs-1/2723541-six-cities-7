@@ -15,6 +15,7 @@ export const CreateOfferValidationMessage = {
   city: {
     invalidFormat: 'City must be a valid city object',
     invalidName: 'City must be one of the supported cities',
+    invalidLocation: 'City coordinates must match the selected city',
   },
   previewImage: {
     invalidFormat: 'Preview image must be a valid URL',

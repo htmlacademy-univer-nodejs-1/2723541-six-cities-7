@@ -22,17 +22,18 @@ export class TSVFileReader extends EventEmitter implements FileReader {
     });
 
     let remainingData = '';
-    let nextLinePosition = -1;
     let importedRowCount = 0;
 
     for await (const chunk of readStream) {
       remainingData += chunk.toString();
 
-      while ((nextLinePosition = remainingData.indexOf('\n')) >= 0) {
+      let nextLinePosition = remainingData.indexOf('\n');
+      while (nextLinePosition >= 0) {
         const completedRow = remainingData.slice(0, nextLinePosition).replace(/\r$/, '');
         remainingData = remainingData.slice(nextLinePosition + 1);
         await this.emitLine(completedRow);
         importedRowCount++;
+        nextLinePosition = remainingData.indexOf('\n');
       }
     }
 

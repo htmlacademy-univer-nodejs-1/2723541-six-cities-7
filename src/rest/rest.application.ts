@@ -6,6 +6,9 @@ import { Component } from '../shared/types/index.js';
 import { DatabaseClient } from '../shared/libs/database-client/index.js';
 import express, { Express } from 'express';
 import cors from 'cors';
+import { once } from 'node:events';
+import { StatusCodes } from 'http-status-codes';
+import { HttpError } from '../shared/libs/rest/index.js';
 import type { AuthService } from '../shared/modules/auth/index.js';
 import { Controller, ExceptionFilter, ParseTokenMiddleware } from '../shared/libs/rest/index.js';
 import { STATIC_FILES_ROUTE, STATIC_UPLOAD_ROUTE } from './rest.constant.js';
@@ -31,7 +34,7 @@ export class RestApplication {
     this.server = express();
   }
 
-  private async _initDb() {
+  private async initDatabase() {
     const mongoUri = getMongoURI(
       this.config.get('DB_USER'),
       this.config.get('DB_PASSWORD'),
@@ -43,12 +46,12 @@ export class RestApplication {
     return this.databaseClient.connect(mongoUri);
   }
 
-  private async _initServer() {
+  private async initServer() {
     const port = this.config.get('PORT');
-    this.server.listen(port);
+    await once(this.server.listen(port), 'listening');
   }
 
-  public async _initMiddleware() {
+  private initMiddleware(): void {
     const authenticateMiddleware = new ParseTokenMiddleware(this.authService);
     this.server.use(cors());
     this.server.use(express.json());
@@ -63,14 +66,17 @@ export class RestApplication {
     this.server.use(authenticateMiddleware.execute.bind(authenticateMiddleware));
   }
 
-  private async _initControllers() {
+  private initControllers(): void {
     this.server.use('/users', this.userController.router);
     this.server.use('/offers', this.offerController.router);
     this.server.use('/favorites', this.favoriteController.router);
     this.server.use('/comments', this.commentController.router);
+    this.server.use((_req, _res, next) => {
+      next(new HttpError(StatusCodes.NOT_FOUND, 'Resource not found.', 'RestApplication'));
+    });
   }
 
-  public async _initExceptionFilters() {
+  private initExceptionFilters(): void {
     this.server.use(this.authExceptionFilter.catch.bind(this.authExceptionFilter));
     this.server.use(this.validationExceptionFilter.catch.bind(this.validationExceptionFilter));
     this.server.use(this.httpExceptionFilter.catch.bind(this.httpExceptionFilter));
@@ -83,23 +89,28 @@ export class RestApplication {
     this.logger.info(`Get value from env $HOST: ${this.config.get('HOST')}`);
 
     this.logger.info('Initializing database connection...');
-    await this._initDb();
+    await this.initDatabase();
     this.logger.info('Init database completed');
 
     this.logger.info('Initializing app-level middleware...');
-    await this._initMiddleware();
+    this.initMiddleware();
     this.logger.info('Init app-level middleware completed');
 
     this.logger.info('Initializing controllers...');
-    await this._initControllers();
+    this.initControllers();
     this.logger.info('Controllers initialized');
 
     this.logger.info('Initializing exception filters...');
-    await this._initExceptionFilters();
+    this.initExceptionFilters();
     this.logger.info('Init exception filters completed');
 
     this.logger.info('Initializing server...');
-    await this._initServer();
+    try {
+      await this.initServer();
+    } catch (error) {
+      await this.databaseClient.disconnect();
+      throw error;
+    }
     this.logger.info(`🚀 Server started on ${getFullServerPath(this.config.get('HOST'), this.config.get('PORT'))}`);
   }
 }

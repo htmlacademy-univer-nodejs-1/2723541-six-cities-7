@@ -43,16 +43,4 @@ export class DefaultCommentService implements CommentService {
     this.logger.info(`Found ${comments.length} comments for offer ID: ${offerId}`);
     return comments;
   }
-
-  public async deleteByOfferId(offerId: string): Promise<number> {
-    const result = await this.commentModel
-      .deleteMany({ offerId })
-      .exec();
-
-    this.logger.info(
-      `Deleted ${result.deletedCount} comments for offer ID: ${offerId}`
-    );
-
-    return result.deletedCount;
-  }
 }

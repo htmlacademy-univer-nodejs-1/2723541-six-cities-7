@@ -1,5 +1,5 @@
 import { Expose, Type } from 'class-transformer';
-import type { Amenity, Location } from '../../../types/index.js';
+import type { Amenity } from '../../../types/index.js';
 import { UserRdo } from '../../user/rdo/user.rdo.js';
 import { OfferListItemRdo } from './offer-list-item.rdo.js';
 
@@ -23,6 +23,4 @@ export class OfferRdo extends OfferListItemRdo {
   @Type(() => UserRdo)
   public author: UserRdo;
 
-  @Expose()
-  public location: Location;
 }
