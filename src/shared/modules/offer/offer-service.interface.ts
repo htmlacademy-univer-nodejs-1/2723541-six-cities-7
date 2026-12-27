@@ -11,5 +11,5 @@ export interface OfferService extends DocumentExists {
   updateById(offerId: string, dto: UpdateOfferDto): Promise<DocumentType<OfferEntity> | null>;
   deleteById(offerId: string): Promise<DocumentType<OfferEntity> | null>;
   findPremium(city: CityName): Promise<DocumentType<OfferEntity>[]>;
-  updateRatingAndCommentCount(offerId: string, rating: number): Promise<DocumentType<OfferEntity> | null>;
+  updateRatingAndCommentCount(offerId: string): Promise<void>;
 }

@@ -235,6 +235,8 @@ paths:
                 $ref: '#/components/schemas/user'
         '400':
           $ref: '#/components/responses/badRequest'
+        '403':
+          $ref: '#/components/responses/forbidden'
         '409':
           $ref: '#/components/responses/conflict'
 
@@ -259,20 +261,6 @@ paths:
                 $ref: '#/components/schemas/authToken'
         '400':
           $ref: '#/components/responses/badRequest'
-        '401':
-          $ref: '#/components/responses/unauthorized'
-
-  /users/logout:
-    delete:
-      tags: [users]
-      operationId: logoutUser
-      summary: Завершить сеанс
-      description: Завершает текущий сеанс, если сервис использует сессионную авторизацию.
-      security:
-        - bearerAuth: []
-      responses:
-        '204':
-          description: Сеанс завершён.
         '401':
           $ref: '#/components/responses/unauthorized'
 
@@ -529,11 +517,6 @@ components:
           type: string
           format: email
           example: anna@example.com
-        avatar:
-          type: string
-          format: uri
-          description: URL аватара в формате PNG или JPEG.
-          example: https://example.com/avatars/anna.png
         password:
           type: string
           format: password
@@ -551,6 +534,7 @@ components:
         - id
         - name
         - email
+        - avatar
         - type
       properties:
         id:
@@ -569,7 +553,7 @@ components:
         avatar:
           type: string
           format: uri
-          example: https://example.com/avatars/anna.png
+          example: http://localhost:4000/static/default-avatar.jpg
         type:
           $ref: '#/components/schemas/userType'
 
@@ -623,24 +607,8 @@ components:
         - Towels
         - Fridge
 
-    offerData:
+    offerFields:
       type: object
-      required:
-        - title
-        - description
-        - postDate
-        - city
-        - previewImage
-        - images
-        - isPremium
-        - isFavorite
-        - rating
-        - housingType
-        - roomsCount
-        - guestsCount
-        - price
-        - amenities
-        - location
       properties:
         title:
           type: string
@@ -679,20 +647,6 @@ components:
         isPremium:
           type: boolean
           example: true
-        isFavorite:
-          type: boolean
-          readOnly: true
-          description: Вычисляется относительно текущего пользователя.
-          example: false
-        rating:
-          type: number
-          format: float
-          minimum: 1
-          maximum: 5
-          multipleOf: 0.1
-          readOnly: true
-          description: Средняя оценка из комментариев; до первого комментария равна 1.
-          example: 4.8
         housingType:
           $ref: '#/components/schemas/housingType'
         roomsCount:
@@ -719,6 +673,24 @@ components:
         location:
           $ref: '#/components/schemas/location'
 
+    offerData:
+      allOf:
+        - $ref: '#/components/schemas/offerFields'
+      required:
+        - title
+        - description
+        - postDate
+        - city
+        - previewImage
+        - images
+        - isPremium
+        - housingType
+        - roomsCount
+        - guestsCount
+        - price
+        - amenities
+        - location
+
     createOffer:
       allOf:
         - $ref: '#/components/schemas/offerData'
@@ -726,7 +698,8 @@ components:
 
     updateOffer:
       allOf:
-        - $ref: '#/components/schemas/offerData'
+        - $ref: '#/components/schemas/offerFields'
+      minProperties: 1
       unevaluatedProperties: false
 
     offerListItem:
@@ -798,7 +771,20 @@ components:
             - id
             - author
             - commentCount
+            - isFavorite
+            - rating
           properties:
+            isFavorite:
+              type: boolean
+              readOnly: true
+              description: Вычисляется относительно текущего пользователя.
+            rating:
+              type: number
+              minimum: 1
+              maximum: 5
+              multipleOf: 0.1
+              readOnly: true
+              description: Средняя оценка из комментариев; до первого комментария равна 1.
             id:
               type: string
               pattern: '^[0-9a-fA-F]{24}$'
@@ -850,7 +836,7 @@ components:
           required:
             - id
             - postDate
-            - author
+            - user
           properties:
             id:
               type: string
@@ -861,21 +847,37 @@ components:
               format: date-time
               readOnly: true
               example: '2026-09-16T12:00:00.000Z'
-            author:
+            user:
               $ref: '#/components/schemas/user'
 
     error:
       type: object
       additionalProperties: false
       required:
-        - message
+        - error
       properties:
-        message:
+        errorType:
+          type: string
+          enum: [VALIDATION_ERROR, COMMON_ERROR, SERVICE_ERROR]
+        type:
+          type: string
+          enum: [AUTHORIZATION]
+        error:
           type: string
           example: Запрашиваемый ресурс не найден.
         details:
           type: array
           items:
-            type: string
+            type: object
+            required: [property, messages]
+            properties:
+              property:
+                type: string
+              value: {}
+              messages:
+                type: array
+                items:
+                  type: string
           example:
-            - Поле title должно содержать не менее 10 символов.
+            - property: title
+              messages: [Поле title должно содержать не менее 10 символов.]

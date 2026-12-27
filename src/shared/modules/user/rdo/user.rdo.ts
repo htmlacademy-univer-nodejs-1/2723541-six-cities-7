@@ -1,4 +1,5 @@
-import { Expose } from 'class-transformer';
+import { Expose, Transform } from 'class-transformer';
+import { DEFAULT_AVATAR_FILE_NAME } from '../user.constant.js';
 import { UserType } from '../../../types/index.js';
 
 export class UserRdo {
@@ -12,7 +13,8 @@ export class UserRdo {
   public email: string;
 
   @Expose()
-  public avatar?: string;
+  @Transform(({ value }) => value || DEFAULT_AVATAR_FILE_NAME, { toClassOnly: true })
+  public avatar: string;
 
   @Expose()
   public type: UserType;
