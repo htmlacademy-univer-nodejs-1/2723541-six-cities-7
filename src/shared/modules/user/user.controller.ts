@@ -48,11 +48,6 @@ export class UserController extends BaseController {
       middlewares: [new ValidateDtoMiddleware(LoginUserDto)]
     });
     this.addRoute({
-      path: '/logout',
-      method: HttpMethod.Delete,
-      handler: this.logout,
-    });
-    this.addRoute({
       path: '/status',
       method: HttpMethod.Get,
       handler: this.status,
@@ -71,9 +66,13 @@ export class UserController extends BaseController {
   }
 
   public async create(
-    { body }: CreateUserRequest,
+    { body, tokenPayload }: CreateUserRequest,
     res: Response,
   ): Promise<void> {
+    if (tokenPayload) {
+      throw new HttpError(StatusCodes.FORBIDDEN, 'Only anonymous clients can register.', 'UserController');
+    }
+
     const existsUser = await this.userService.findByEmail(body.email);
 
     if (existsUser) {
@@ -104,10 +103,6 @@ export class UserController extends BaseController {
       token,
     });
     this.ok(res, responseData);
-  }
-
-  public logout(_req: Request, res: Response): void {
-    this.noContent(res);
   }
 
   public async status(req: Request, res: Response): Promise<void> {
@@ -141,8 +136,7 @@ export class UserController extends BaseController {
     }
 
     const { id } = getTokenPayload(req);
-    const avatar = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
-    const user = await this.userService.updateById(id, { avatar });
+    const user = await this.userService.updateById(id, { avatar: req.file.filename });
 
     if (!user) {
       throw new Error('User disappeared after the existence check');

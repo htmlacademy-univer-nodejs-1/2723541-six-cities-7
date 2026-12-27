@@ -11,7 +11,6 @@ Content-Type: application/json
 {
   "name": "Jack Torrance",
   "email": "torans@overlook.net",
-  "avatar": "https://example.com/avatars/torrance.png",
   "password": "shining",
   "type": "обычный"
 }
@@ -27,12 +26,6 @@ Content-Type: application/json
   "email": "torans@overlook.net",
   "password": "shining"
 }
-
-###
-
-## Завершить пользовательский сеанс
-
-DELETE http://localhost:4000/users/logout HTTP/1.1
 
 ###
 

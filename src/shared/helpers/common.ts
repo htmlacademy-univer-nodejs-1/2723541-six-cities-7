@@ -37,12 +37,19 @@ export function createErrorObject(errorType: ApplicationError, error: string, de
   return { errorType, error, details };
 }
 
-export function reduceValidationErrors(errors: ValidationError[]): ValidationErrorField[] {
-  return errors.map(({ property, value, constraints}) => ({
-    property,
-    value,
-    messages: constraints ? Object.values(constraints) : []
-  }));
+export function reduceValidationErrors(errors: ValidationError[], prefix = ''): ValidationErrorField[] {
+  return errors.flatMap(({ property, value, constraints, children }) => {
+    const path = `${prefix}${property}`;
+    const fields: ValidationErrorField[] = [];
+    if (constraints) {
+      fields.push({
+        property: path,
+        value: property === 'password' ? undefined : value,
+        messages: Object.values(constraints),
+      });
+    }
+    return fields.concat(reduceValidationErrors(children ?? [], `${path}.`));
+  });
 }
 
 export function getFullServerPath(host: string, port: number) {

@@ -5,6 +5,7 @@ import { inject, injectable } from 'inversify';
 import { Component } from '../shared/types/index.js';
 import { DatabaseClient } from '../shared/libs/database-client/index.js';
 import express, { Express } from 'express';
+import cors from 'cors';
 import type { AuthService } from '../shared/modules/auth/index.js';
 import { Controller, ExceptionFilter, ParseTokenMiddleware } from '../shared/libs/rest/index.js';
 import { STATIC_FILES_ROUTE, STATIC_UPLOAD_ROUTE } from './rest.constant.js';
@@ -49,9 +50,10 @@ export class RestApplication {
 
   public async _initMiddleware() {
     const authenticateMiddleware = new ParseTokenMiddleware(this.authService);
+    this.server.use(cors());
     this.server.use(express.json());
     this.server.use(
-      STATIC_UPLOAD_ROUTE,
+      [STATIC_UPLOAD_ROUTE, '/uploads'],
       express.static(this.config.get('UPLOAD_DIRECTORY'))
     );
     this.server.use(
@@ -70,8 +72,8 @@ export class RestApplication {
 
   public async _initExceptionFilters() {
     this.server.use(this.authExceptionFilter.catch.bind(this.authExceptionFilter));
-    this.server.use(this.httpExceptionFilter.catch.bind(this.httpExceptionFilter));
     this.server.use(this.validationExceptionFilter.catch.bind(this.validationExceptionFilter));
+    this.server.use(this.httpExceptionFilter.catch.bind(this.httpExceptionFilter));
     this.server.use(this.appExceptionFilter.catch.bind(this.appExceptionFilter));
   }
 

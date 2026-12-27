@@ -17,6 +17,12 @@ export class AppExceptionFilter implements ExceptionFilter {
 
   public catch(error: Error, _req: Request, res: Response, _next: NextFunction): void {
     this.logger.error(error.message, error);
+    if (error instanceof SyntaxError && 'type' in error && error.type === 'entity.parse.failed') {
+      res.status(StatusCodes.BAD_REQUEST)
+        .json(createErrorObject(ApplicationError.CommonError, 'Invalid JSON body.'));
+      return;
+    }
+
     res
       .status(StatusCodes.INTERNAL_SERVER_ERROR)
       .json(createErrorObject(ApplicationError.ServiceError, error.message));

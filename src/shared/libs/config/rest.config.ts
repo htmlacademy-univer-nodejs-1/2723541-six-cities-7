@@ -12,17 +12,17 @@ export class RestConfig implements Config<RestSchema> {
   constructor(
     @inject(Component.Logger) private readonly logger: Logger
   ) {
-    const parsedOutput = config();
-
-    if (parsedOutput.error) {
-      throw new Error('Can\'t read .env file. Perhaps the file does not exists.');
+    config();
+    const missing = Object.keys(configRestSchema.getProperties())
+      .filter((key) => !process.env[key]?.trim());
+    if (missing.length) {
+      throw new Error(`Missing environment variables: ${missing.join(', ')}`);
     }
-
     configRestSchema.load({});
     configRestSchema.validate({allowed: 'strict', output: this.logger.info });
 
     this.config = configRestSchema.getProperties();
-    this.logger.info('.env file found and successfully parsed!');
+    this.logger.info('Environment configuration validated.');
   }
 
   public get<T extends keyof RestSchema>(key: T): RestSchema[T] {
