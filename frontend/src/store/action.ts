@@ -209,4 +209,3 @@ export const postFavorite = createAsyncThunk<OfferListItem, FavoriteAuth, { extr
       return Promise.reject(error);
     }
   });
-

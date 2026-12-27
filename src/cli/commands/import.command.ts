@@ -9,7 +9,7 @@ import { DefaultUserService, UserModel, UserService } from '../../shared/modules
 import { DefaultOfferService, OfferModel, OfferService } from '../../shared/modules/offer/index.js';
 import { Command } from './command.interface.js';
 import { DatabaseClient, MongoDatabaseClient } from '../../shared/libs/database-client/index.js';
-import { ConsoleLogger, Logger } from '../../shared/libs/logger/index.js';
+import { consoleLogger } from '../../shared/libs/logger/index.js';
 import { Offer } from '../../shared/types/index.js';
 import { DEFAULT_DB_PORT } from './command.constant.js';
 import { getMongoURI } from '../../shared/helpers/database.js';
@@ -20,17 +20,12 @@ export class ImportCommand implements Command {
   private userService: UserService;
   private offerService: OfferService;
   private databaseClient: DatabaseClient;
-  private logger: Logger;
+  public readonly name = '--import';
 
   constructor() {
-    this.logger = new ConsoleLogger();
-    this.userService = new DefaultUserService(this.logger, UserModel);
-    this.offerService = new DefaultOfferService(this.logger, OfferModel, CommentModel, FavoriteModel);
-    this.databaseClient = new MongoDatabaseClient(this.logger);
-  }
-
-  public getName(): string {
-    return '--import';
+    this.userService = new DefaultUserService(consoleLogger, UserModel);
+    this.offerService = new DefaultOfferService(consoleLogger, OfferModel, CommentModel, FavoriteModel);
+    this.databaseClient = new MongoDatabaseClient(consoleLogger);
   }
 
   private async onImportedLine(

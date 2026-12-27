@@ -2,9 +2,7 @@ import { Command } from './command.interface.js';
 import chalk from 'chalk';
 
 export class HelpCommand implements Command {
-  public getName(): string {
-    return '--help';
-  }
+  public readonly name = '--help';
 
   public async execute(..._parameters: string[]): Promise<void> {
     console.info(`

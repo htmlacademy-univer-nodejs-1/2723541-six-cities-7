@@ -2,11 +2,7 @@ import dayjs from 'dayjs';
 import { MockServerData } from '../../types/mock-server-data.type.js';
 import { OfferGenerator } from './offer-generator.interface.js';
 import { getRandomItems, generateRandomValue, getRandomItem } from '../../helpers/index.js';
-import { OFFER_LIMITS } from '../../modules/offer/offer.constant.js';
-
-const MIN_RATING = 1;
-const MAX_RATING = 5;
-const RATING_DIGITS = 1;
+import { OFFER_LIMITS, RATING_LIMITS } from '../../modules/offer/offer.constant.js';
 
 const FIRST_WEEK_DAY = 1;
 const LAST_WEEK_DAY = 7;
@@ -31,7 +27,7 @@ export class TSVOfferGenerator implements OfferGenerator {
     ).join(';');
     const isPremium = getRandomItem([true, false]).toString();
     const isFavorite = getRandomItem([true, false]).toString();
-    const rating = generateRandomValue(MIN_RATING, MAX_RATING, RATING_DIGITS).toString();
+    const rating = generateRandomValue(RATING_LIMITS.min, RATING_LIMITS.max, RATING_LIMITS.digits).toString();
     const housingType = getRandomItem(this.mockData.housingTypes);
     const roomsCount = generateRandomValue(OFFER_LIMITS.roomsCount.min, OFFER_LIMITS.roomsCount.max).toString();
     const guestsCount = generateRandomValue(OFFER_LIMITS.guestsCount.min, OFFER_LIMITS.guestsCount.max).toString();

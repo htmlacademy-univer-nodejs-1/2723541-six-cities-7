@@ -33,9 +33,7 @@ export class VersionCommand implements Command {
     return importedContent.version;
   }
 
-  public getName(): string {
-    return '--version';
-  }
+  public readonly name = '--version';
 
   public async execute(..._parameters: string[]): Promise<void> {
     console.info(chalk.green.bold(this.readVersion()));

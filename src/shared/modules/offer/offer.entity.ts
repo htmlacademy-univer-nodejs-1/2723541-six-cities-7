@@ -13,7 +13,7 @@ import {
   Location,
 } from '../../types/index.js';
 import { UserEntity } from '../user/user.entity.js';
-import { DEFAULT_RATING, OFFER_LIMITS } from './offer.constant.js';
+import { DEFAULT_RATING, OFFER_LIMITS, RATING_LIMITS } from './offer.constant.js';
 
 @modelOptions({ schemaOptions: { _id: false } })
 class LocationEntity implements Location {
@@ -90,8 +90,8 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({
     required: true,
     default: DEFAULT_RATING,
-    min: 1,
-    max: 5,
+    min: RATING_LIMITS.min,
+    max: RATING_LIMITS.max,
   })
   public rating: number;
 

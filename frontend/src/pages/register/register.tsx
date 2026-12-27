@@ -9,6 +9,11 @@ import { getRandomElement } from '../../utils';
 import { AppRoute, CITIES } from '../../const';
 import { setCity } from '../../store/site-process/site-process';
 
+const USER_LIMITS = {
+  name: { min: 1, max: 15 },
+  password: { min: 6, max: 12 },
+} as const;
+
 const Register = (): JSX.Element => {
   const dispatch = useAppDispatch();
   const [avatar, setAvatar] = useState<File | undefined>();
@@ -53,8 +58,8 @@ const Register = (): JSX.Element => {
                 name="name"
                 placeholder="Name"
                 required
-                minLength={1}
-                maxLength={15}
+                minLength={USER_LIMITS.name.min}
+                maxLength={USER_LIMITS.name.max}
               />
             </div>
             <div className="login__input-wrapper form__input-wrapper">
@@ -75,8 +80,8 @@ const Register = (): JSX.Element => {
                 name="password"
                 placeholder="Password"
                 required
-                minLength={6}
-                maxLength={12}
+                minLength={USER_LIMITS.password.min}
+                maxLength={USER_LIMITS.password.max}
               />
             </div>
             <div

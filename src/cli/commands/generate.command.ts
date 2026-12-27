@@ -6,9 +6,7 @@ import { TSVFileWriter } from '../../shared/libs/file-writer/tsv-file-writer.js'
 
 
 export class GenerateCommand implements Command {
-  public getName(): string {
-    return '--generate';
-  }
+  public readonly name = '--generate';
 
   private static async load(url: string): Promise<MockServerData> {
     try {

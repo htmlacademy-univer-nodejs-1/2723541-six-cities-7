@@ -7,7 +7,7 @@ import { CreateOfferDto } from './dto/create-offer.dto.js';
 import type { UpdateOfferData } from './dto/update-offer.dto.js';
 import { OfferService } from './offer-service.interface.js';
 import { OfferEntity } from './offer.entity.js';
-import { DEFAULT_OFFER_COUNT, DEFAULT_PREMIUM_OFFER_COUNT, DEFAULT_RATING } from './offer.constant.js';
+import { DEFAULT_OFFER_COUNT, DEFAULT_PREMIUM_OFFER_COUNT, DEFAULT_RATING, RATING_LIMITS } from './offer.constant.js';
 import type { CommentEntity } from '../comment/index.js';
 import type { FavoriteEntity } from '../favorite/index.js';
 
@@ -109,7 +109,7 @@ export class DefaultOfferService implements OfferService {
       return;
     }
 
-    const rating = Number((stats.sum / stats.count).toFixed(1));
+    const rating = Number((stats.sum / stats.count).toFixed(RATING_LIMITS.digits));
     // A slower request must not overwrite a newer count and rating.
     await this.offerModel.updateOne(
       { _id: offerId, commentCount: { $lte: stats.count } },
