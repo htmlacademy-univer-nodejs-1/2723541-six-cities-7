@@ -2,7 +2,7 @@ import type { History } from 'history';
 import type { AxiosInstance, AxiosError } from 'axios';
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
-import type { UserAuth, User, Offer, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
+import type { UserAuth, Offer, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
 import { ApiRoute, AppRoute, HttpCode } from '../const';
 import { Token } from '../utils';
 
@@ -114,7 +114,10 @@ export const fetchUserStatus = createAsyncThunk<UserAuth['email'], undefined, { 
     const { api } = extra;
 
     try {
-      const { data } = await api.get<User>(ApiRoute.Login);
+      if (!Token.get()) {
+        return Promise.reject();
+      }
+      const { data } = await api.get<{ email: string }>(ApiRoute.Status);
 
       return data.email;
     } catch (error) {
@@ -130,12 +133,14 @@ export const fetchUserStatus = createAsyncThunk<UserAuth['email'], undefined, { 
 
 export const loginUser = createAsyncThunk<UserAuth['email'], UserAuth, { extra: Extra }>(
   Action.LOGIN_USER,
-  async ({ email, password }, { extra }) => {
+  async ({ email, password }, { extra, dispatch }) => {
     const { api, history } = extra;
-    const { data } = await api.post<User & { token: string }>(ApiRoute.Login, { email, password });
+    const { data } = await api.post<{ email: string; token: string }>(ApiRoute.Login, { email, password });
     const { token } = data;
 
     Token.save(token);
+    dispatch(fetchOffers());
+    dispatch(fetchFavoriteOffers());
     history.push(AppRoute.Root);
 
     return email;
@@ -143,26 +148,25 @@ export const loginUser = createAsyncThunk<UserAuth['email'], UserAuth, { extra: 
 
 export const logoutUser = createAsyncThunk<void, undefined, { extra: Extra }>(
   Action.LOGOUT_USER,
-  async (_, { extra }) => {
-    const { api } = extra;
-    await api.delete(ApiRoute.Logout);
-
+  async (_, { dispatch }) => {
     Token.drop();
+    dispatch(fetchOffers());
   });
 
 export const registerUser = createAsyncThunk<void, UserRegister, { extra: Extra }>(
   Action.REGISTER_USER,
   async ({ email, password, name, avatar, isPro }, { extra }) => {
     const { api, history } = extra;
-    const { data } = await api.post<{id: string }>(ApiRoute.Register, { email, password, name, isPro });
+    await api.post(ApiRoute.Register, { email, password, name, type: isPro ? 'pro' : 'обычный' });
+    history.push(AppRoute.Login);
     if (avatar) {
+      const { data } = await api.post<{ token: string }>(ApiRoute.Login, { email, password });
       const payload = new FormData();
       payload.append('avatar', avatar);
-      await api.post(`/${data.id}${ApiRoute.Avatar}`, payload, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+      await api.post(ApiRoute.Avatar, payload, {
+        headers: { Authorization: `Bearer ${data.token}` },
       });
     }
-    history.push(AppRoute.Login);
   });
 
 

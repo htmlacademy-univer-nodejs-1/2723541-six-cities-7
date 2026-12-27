@@ -2,7 +2,7 @@ import type { FormEvent, MouseEvent, ChangeEvent } from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import type { CityName, UserRegister } from '../../types/types';
+import type { CityName } from '../../types/types';
 import { useAppDispatch } from '../../hooks';
 import { registerUser } from '../../store/action';
 import { getRandomElement } from '../../utils';
@@ -24,10 +24,14 @@ const Register = (): JSX.Element => {
     e.preventDefault();
     const form = e.currentTarget;
 
-    const formData = new FormData(form) as Iterable<[UserRegister]>;
-    const data = Object.fromEntries(formData);
-
-    dispatch(registerUser(data));
+    const formData = new FormData(form);
+    dispatch(registerUser({
+      name: String(formData.get('name')),
+      email: String(formData.get('email')),
+      password: String(formData.get('password')),
+      isPro: formData.has('isPro'),
+      avatar,
+    }));
   };
 
   const handleLinkClick = (e: MouseEvent<HTMLAnchorElement>) => {

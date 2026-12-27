@@ -1,7 +1,7 @@
 import type { FormEvent, MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 
-import type { CityName, UserAuth } from '../../types/types';
+import type { CityName } from '../../types/types';
 import { useAppDispatch } from '../../hooks';
 import { loginUser } from '../../store/action';
 import { getRandomElement } from '../../utils';
@@ -15,10 +15,11 @@ const Login = (): JSX.Element => {
     e.preventDefault();
     const form = e.currentTarget;
 
-    const formData = new FormData(form) as Iterable<[UserAuth]>;
-    const data = Object.fromEntries(formData);
-
-    dispatch(loginUser(data));
+    const formData = new FormData(form);
+    dispatch(loginUser({
+      email: String(formData.get('email')),
+      password: String(formData.get('password')),
+    }));
   };
 
   const handleLinkClick = (e: MouseEvent<HTMLAnchorElement>) => {

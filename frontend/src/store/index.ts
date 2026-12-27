@@ -18,8 +18,11 @@ const store = configureStore({
   }),
 });
 
-store.dispatch(fetchUserStatus());
-store.dispatch(fetchOffers());
-store.dispatch(fetchFavoriteOffers());
+store.dispatch(fetchUserStatus()).then((result) => {
+  store.dispatch(fetchOffers());
+  if (fetchUserStatus.fulfilled.match(result)) {
+    store.dispatch(fetchFavoriteOffers());
+  }
+});
 
 export default store;

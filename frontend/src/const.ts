@@ -44,10 +44,10 @@ export enum AppRoute {
 
 export enum ApiRoute {
   Offers = '/hotels',
-  Login = '/login',
-  Logout = '/logout',
-  Register = '/register',
-  Avatar = '/avatar',
+  Login = '/users/login',
+  Status = '/users/status',
+  Register = '/users/register',
+  Avatar = '/users/avatar',
   Comments = '/comments',
   Favorite = '/favorite',
   Premium = '/premium',

@@ -2,6 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import type { SiteData } from '../../types/state';
 import { StoreSlice, SubmitStatus } from '../../const';
+import { logoutUser } from '../action';
 import { fetchOffers, fetchOffer, fetchPremiumOffers, fetchComments, postComment, postFavorite, fetchFavoriteOffers } from '../action';
 
 const initialState: SiteData = {
@@ -22,6 +23,10 @@ export const siteData = createSlice({
   reducers: {},
   extraReducers(builder) {
     builder
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.favoriteOffers = [];
+        state.offer = null;
+      })
       .addCase(fetchOffers.pending, (state) => {
         state.isOffersLoading = true;
       })
