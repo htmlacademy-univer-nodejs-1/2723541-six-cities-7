@@ -1,17 +1,19 @@
 import { FormEvent, useCallback, useState } from 'react';
 import Select from 'react-select';
 
-import { City, NewOffer, Offer } from '../../types/types';
+import { City, NewOffer, Offer, Type } from '../../types/types';
 
 import LocationPicker from '../location-picker/location-picker';
 import { CITIES, CityLocation, GOODS, TYPES } from '../../const';
 import { capitalize } from '../../utils';
+import { toast } from 'react-toastify';
 
 enum FormFieldName {
   title = 'title',
   description = 'description',
   cityName = 'cityName',
   previewImage = 'previewImage',
+  images = 'images',
   isPremium = 'isPremium',
   type = 'type',
   bedrooms = 'bedrooms',
@@ -58,6 +60,7 @@ const OfferForm = <T extends Offer | NewOffer>({
     description,
     city,
     previewImage,
+    images,
     isPremium,
     type,
     bedrooms,
@@ -85,18 +88,24 @@ const OfferForm = <T extends Offer | NewOffer>({
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
+    const goods = getGoods(formData.entries());
+    if (!goods.length) {
+      toast.warn('Select at least one amenity.');
+      return;
+    }
     const data = {
       ...offer,
-      title: formData.get(FormFieldName.title),
-      description: formData.get(FormFieldName.description),
+      title: String(formData.get(FormFieldName.title)),
+      description: String(formData.get(FormFieldName.description)),
       city: getCity(formData.get(FormFieldName.cityName)),
-      previewImage: formData.get(FormFieldName.previewImage),
+      previewImage: String(formData.get(FormFieldName.previewImage)),
+      images: formData.getAll(FormFieldName.images).map(String),
       isPremium: Boolean(formData.get(FormFieldName.isPremium)),
-      type: formData.get(FormFieldName.type),
+      type: formData.get(FormFieldName.type) as Type,
       bedrooms: Number(formData.get(FormFieldName.bedrooms)),
       maxAdults: Number(formData.get(FormFieldName.maxAdults)),
       price: Number(formData.get(FormFieldName.price)),
-      goods: getGoods(formData.entries()),
+      goods,
       location: chosenLocation,
     };
 
@@ -120,6 +129,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             placeholder="Title"
             name={FormFieldName.title}
             id="title"
+            minLength={10}
+            maxLength={100}
             required
             defaultValue={title}
           />
@@ -146,6 +157,8 @@ const OfferForm = <T extends Offer | NewOffer>({
           placeholder="Description"
           name={FormFieldName.description}
           id="description"
+          minLength={20}
+          maxLength={1024}
           required
           defaultValue={description}
         />
@@ -164,6 +177,21 @@ const OfferForm = <T extends Offer | NewOffer>({
           defaultValue={previewImage}
         />
       </div>
+      {Array.from({ length: 6 }, (_, index) => (
+        <div className="form__input-wrapper" key={index}>
+          <label htmlFor={`image-${index}`} className="offer-form__label">
+            Photo {index + 1}
+          </label>
+          <input
+            className="form__input offer-form__text-input"
+            type="url"
+            name={FormFieldName.images}
+            id={`image-${index}`}
+            required
+            defaultValue={images[index]}
+          />
+        </div>
+      ))}
       <fieldset className="type-fieldset">
         <div className="form__input-wrapper">
           <label htmlFor="type" className="type-fieldset__label">
@@ -191,6 +219,9 @@ const OfferForm = <T extends Offer | NewOffer>({
             placeholder="100"
             name={FormFieldName.price}
             id="price"
+            required
+            min={100}
+            max={100000}
             defaultValue={price}
           />
         </div>
@@ -204,6 +235,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             placeholder="1"
             name={FormFieldName.bedrooms}
             id="bedrooms"
+            min={1}
+            max={8}
             required
             step={1}
             defaultValue={bedrooms}
@@ -219,6 +252,8 @@ const OfferForm = <T extends Offer | NewOffer>({
             placeholder="1"
             name={FormFieldName.maxAdults}
             id="maxAdults"
+            min={1}
+            max={10}
             required
             step={1}
             defaultValue={maxAdults}

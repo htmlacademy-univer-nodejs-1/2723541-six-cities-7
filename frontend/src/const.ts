@@ -1,4 +1,4 @@
-import { Offer, Location, CityName, SortName } from './types/types';
+import { OfferListItem, Location, CityName, SortName } from './types/types';
 
 export const CITIES = [
   'Paris',
@@ -22,13 +22,13 @@ export const GOODS = [
 export const STARS_COUNT = 5;
 export const MAX_PERCENT_STARS_WIDTH = 100;
 
-export const URL_MARKER_DEFAULT = 'img/pin.svg';
-export const URL_MARKER_CURRENT = 'img/pin-active.svg';
+export const URL_MARKER_DEFAULT = '/img/pin.svg';
+export const URL_MARKER_CURRENT = '/img/pin-active.svg';
 export const ZOOM = 13;
 
-export const MAX_COMMENTS = 10;
-export const MIN_COMMENT_LENGTH = 50;
-export const MAX_COMMENT_LENGTH = 300;
+export const MAX_COMMENTS = 50;
+export const MIN_COMMENT_LENGTH = 5;
+export const MAX_COMMENT_LENGTH = 1024;
 
 
 export enum AppRoute {
@@ -43,14 +43,14 @@ export enum AppRoute {
 }
 
 export enum ApiRoute {
-  Offers = '/hotels',
+  Offers = '/offers',
   Login = '/users/login',
   Status = '/users/status',
   Register = '/users/register',
   Avatar = '/users/avatar',
   Comments = '/comments',
-  Favorite = '/favorite',
-  Premium = '/premium',
+  Favorite = '/favorites',
+  Premium = '/offers/premium',
 }
 
 export enum AuthorizationStatus {
@@ -85,7 +85,7 @@ export enum SubmitStatus {
 }
 
 export const Comparator: {
-  [key in SortName]: (a: Offer, b: Offer) => number;
+  [key in SortName]: (a: OfferListItem, b: OfferListItem) => number;
 } = {
   Popular: () => 0,
   PriceIncrease: (a, b) => a.price - b.price,
@@ -107,8 +107,8 @@ export const CityLocation: { [key in CityName]: Location } = {
     longitude: 4.351697,
   },
   Amsterdam: {
-    latitude: 52.37454,
-    longitude: 4.897976,
+    latitude: 52.370216,
+    longitude: 4.895168,
   },
   Hamburg: {
     latitude: 53.550341,

@@ -36,7 +36,7 @@ export type Comment = {
   user: User;
 };
 
-export type Offer = {
+export type OfferListItem = {
   id: string;
   price: number;
   rating: number;
@@ -47,6 +47,9 @@ export type Offer = {
   location: Location;
   previewImage: string;
   type: Type;
+};
+
+export type Offer = OfferListItem & {
   bedrooms: number;
   description: string;
   goods: string[];
@@ -56,6 +59,7 @@ export type Offer = {
 };
 
 export type NewOffer = {
+  images: string[];
   title: string;
   description: string;
   city: City;

@@ -2,7 +2,9 @@ import type { History } from 'history';
 import type { AxiosInstance, AxiosError } from 'axios';
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
-import type { UserAuth, Offer, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
+import type { UserAuth, Offer, OfferListItem, Comment, CommentAuth, FavoriteAuth, UserRegister, NewOffer } from '../types/types';
+import type { ApiOffer, ApiOfferListItem, ApiComment } from '../adapters';
+import { toOffer, toOfferListItem, toOfferRequest, toComment } from '../adapters';
 import { ApiRoute, AppRoute, HttpCode } from '../const';
 import { Token } from '../utils';
 
@@ -28,22 +30,22 @@ export const Action = {
   REGISTER_USER: 'user/register'
 };
 
-export const fetchOffers = createAsyncThunk<Offer[], undefined, { extra: Extra }>(
+export const fetchOffers = createAsyncThunk<OfferListItem[], undefined, { extra: Extra }>(
   Action.FETCH_OFFERS,
   async (_, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<Offer[]>(ApiRoute.Offers);
+    const { data } = await api.get<ApiOfferListItem[]>(ApiRoute.Offers);
 
-    return data;
+    return data.map(toOfferListItem);
   });
 
-export const fetchFavoriteOffers = createAsyncThunk<Offer[], undefined, { extra: Extra }>(
+export const fetchFavoriteOffers = createAsyncThunk<OfferListItem[], undefined, { extra: Extra }>(
   Action.FETCH_FAVORITE_OFFERS,
   async (_, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<Offer[]>(ApiRoute.Favorite);
+    const { data } = await api.get<ApiOfferListItem[]>(ApiRoute.Favorite);
 
-    return data;
+    return data.map(toOfferListItem);
   });
 
 export const fetchOffer = createAsyncThunk<Offer, Offer['id'], { extra: Extra }>(
@@ -52,9 +54,9 @@ export const fetchOffer = createAsyncThunk<Offer, Offer['id'], { extra: Extra }>
     const { api, history } = extra;
 
     try {
-      const { data } = await api.get<Offer>(`${ApiRoute.Offers}/${id}`);
+      const { data } = await api.get<ApiOffer>(`${ApiRoute.Offers}/${id}`);
 
-      return data;
+      return toOffer(data);
     } catch (error) {
       const axiosError = error as AxiosError;
 
@@ -68,44 +70,51 @@ export const fetchOffer = createAsyncThunk<Offer, Offer['id'], { extra: Extra }>
 
 export const postOffer = createAsyncThunk<void, NewOffer, { extra: Extra }>(
   Action.POST_OFFER,
-  async (newOffer, { extra }) => {
+  async (newOffer, { extra, dispatch }) => {
     const { api, history } = extra;
-    const { data } = await api.post<Offer>(ApiRoute.Offers, newOffer);
+    const { data } = await api.post<ApiOffer>(ApiRoute.Offers, {
+      ...toOfferRequest(newOffer),
+      postDate: new Date().toISOString(),
+    });
+    dispatch(fetchOffers());
     history.push(`${AppRoute.Property}/${data.id}`);
   });
 
 export const editOffer = createAsyncThunk<void, Offer, { extra: Extra }>(
   Action.EDIT_OFFER,
-  async (offer, { extra }) => {
+  async (offer, { extra, dispatch }) => {
     const { api, history } = extra;
-    const { data } = await api.patch<Offer>(`${ApiRoute.Offers}/${offer.id}`, offer);
+    const { data } = await api.patch<ApiOffer>(`${ApiRoute.Offers}/${offer.id}`, toOfferRequest(offer));
+    dispatch(fetchOffers());
     history.push(`${AppRoute.Property}/${data.id}`);
   });
 
 export const deleteOffer = createAsyncThunk<void, string, { extra: Extra }>(
   Action.DELETE_OFFER,
-  async (id, { extra }) => {
+  async (id, { extra, dispatch }) => {
     const { api, history } = extra;
     await api.delete(`${ApiRoute.Offers}/${id}`);
+    dispatch(fetchOffers());
+    dispatch(fetchFavoriteOffers());
     history.push(AppRoute.Root);
   });
 
-export const fetchPremiumOffers = createAsyncThunk<Offer[], string, { extra: Extra }>(
+export const fetchPremiumOffers = createAsyncThunk<OfferListItem[], string, { extra: Extra }>(
   Action.FETCH_PREMIUM_OFFERS,
   async (cityName, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<Offer[]>(`${ApiRoute.Premium}?city=${cityName}`);
+    const { data } = await api.get<ApiOfferListItem[]>(`${ApiRoute.Premium}/${cityName}`);
 
-    return data;
+    return data.map(toOfferListItem);
   });
 
 export const fetchComments = createAsyncThunk<Comment[], Offer['id'], { extra: Extra }>(
   Action.FETCH_COMMENTS,
   async (id, { extra }) => {
     const { api } = extra;
-    const { data } = await api.get<Comment[]>(`${ApiRoute.Comments}/${id}`);
+    const { data } = await api.get<ApiComment[]>(`${ApiRoute.Offers}/${id}/comments`);
 
-    return data;
+    return data.map(toComment);
   });
 
 export const fetchUserStatus = createAsyncThunk<UserAuth['email'], undefined, { extra: Extra }>(
@@ -170,24 +179,27 @@ export const registerUser = createAsyncThunk<void, UserRegister, { extra: Extra 
   });
 
 
-export const postComment = createAsyncThunk<Comment[], CommentAuth, { extra: Extra }>(
+export const postComment = createAsyncThunk<Comment, CommentAuth, { extra: Extra }>(
   Action.POST_COMMENT,
-  async ({ id, comment, rating }, { extra }) => {
+  async ({ id, comment, rating }, { extra, dispatch }) => {
     const { api } = extra;
-    const { data } = await api.post<Comment[]>(`${ApiRoute.Comments}/${id}`, { comment, rating });
+    const { data } = await api.post<ApiComment>(ApiRoute.Comments, { offerId: id, text: comment, rating });
+    await dispatch(fetchOffer(id));
+    dispatch(fetchOffers());
 
-    return data;
+    return toComment(data);
   });
 
-export const postFavorite = createAsyncThunk<Offer, FavoriteAuth, { extra: Extra }>(
+export const postFavorite = createAsyncThunk<OfferListItem, FavoriteAuth, { extra: Extra }>(
   Action.POST_FAVORITE,
   async ({ id, status }, { extra }) => {
     const { api, history } = extra;
 
     try {
-      const { data } = await api.post<Offer>(`${ApiRoute.Favorite}/${id}/${status}`);
+      const path = `${ApiRoute.Favorite}/${id}`;
+      const { data } = status ? await api.put<ApiOfferListItem>(path) : await api.delete<ApiOfferListItem>(path);
 
-      return data;
+      return toOfferListItem(data);
     } catch (error) {
       const axiosError = error as AxiosError;
 

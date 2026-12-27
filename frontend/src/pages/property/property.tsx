@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useEffect } from 'react';
 
 import ReviewList from '../../components/review-list/review-list';
-import Map from '../../components/map/map';
+import OfferMap from '../../components/map/map';
 import Card from '../../components/card/card';
 import { useAppDispatch, useAppSelector } from '../../hooks';
 import {
@@ -34,7 +34,7 @@ const Property = (): JSX.Element | null => {
   const isOfferLoading = useAppSelector(getIsOfferLoading);
   const user = useAppSelector(getUser);
   const offer = useAppSelector(getOffer);
-  const premiumOffers = useAppSelector(getPremiumOffers);
+  const premiumOffers = useAppSelector(getPremiumOffers).filter((item) => item.id !== offer?.id);
   const comments = useAppSelector(selectComments);
   const commentStatus = useAppSelector(getCommentStatus);
 
@@ -78,6 +78,7 @@ const Property = (): JSX.Element | null => {
     location,
   } = offer;
   const isAuthor = host.email === user;
+  const imageCounts = new Map<string, number>();
   const locations = premiumOffers.map(
     ({ id: premiumId, location: premiumLocation }) => ({
       id: premiumId,
@@ -100,11 +101,15 @@ const Property = (): JSX.Element | null => {
         <section className="property">
           <div className="property__gallery-container container">
             <div className="property__gallery">
-              {images.map((image) => (
-                <div key={image} className="property__image-wrapper">
-                  <img className="property__image" src={image} alt="Studio" />
-                </div>
-              ))}
+              {images.map((image) => {
+                const count = (imageCounts.get(image) ?? 0) + 1;
+                imageCounts.set(image, count);
+                return (
+                  <div key={`${image}-${count}`} className="property__image-wrapper">
+                    <img className="property__image" src={image} alt="Studio" />
+                  </div>
+                );
+              })}
             </div>
           </div>
           <div className="property__container container">
@@ -204,7 +209,7 @@ const Property = (): JSX.Element | null => {
               />
             </div>
           </div>
-          <Map
+          <OfferMap
             city={city}
             locations={locations}
             activeOffer={id}

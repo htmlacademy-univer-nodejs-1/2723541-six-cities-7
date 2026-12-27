@@ -1,17 +1,17 @@
 import store from '../store';
 
-import type { Offer, Comment, City, SortName, User } from './types';
+import type { Offer, OfferListItem, Comment, City, SortName, User } from './types';
 import { AuthorizationStatus, SubmitStatus } from '../const';
 
 
 export type SiteData = {
-    offers: Offer[];
+    offers: OfferListItem[];
     isOffersLoading: boolean;
     offer: Offer | null;
     isOfferLoading: boolean;
-    favoriteOffers: Offer[];
+    favoriteOffers: OfferListItem[];
     isFavoriteOffersLoading: boolean;
-    premiumOffers: Offer[];
+    premiumOffers: OfferListItem[];
     comments: Comment[];
     commentStatus: SubmitStatus;
 };

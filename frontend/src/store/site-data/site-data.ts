@@ -1,9 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 import type { SiteData } from '../../types/state';
-import { StoreSlice, SubmitStatus } from '../../const';
-import { logoutUser } from '../action';
-import { fetchOffers, fetchOffer, fetchPremiumOffers, fetchComments, postComment, postFavorite, fetchFavoriteOffers } from '../action';
+import { MAX_COMMENTS, StoreSlice, SubmitStatus } from '../../const';
+import { fetchOffers, fetchOffer, fetchPremiumOffers, fetchComments, postComment, postFavorite, fetchFavoriteOffers, logoutUser } from '../action';
 
 const initialState: SiteData = {
   offers: [],
@@ -55,10 +54,15 @@ export const siteData = createSlice({
         state.isOfferLoading = false;
       })
       .addCase(fetchOffer.rejected, (state) => {
+        state.offer = null;
         state.isOfferLoading = false;
       })
       .addCase(fetchPremiumOffers.fulfilled, (state, action) => {
         state.premiumOffers = action.payload;
+      })
+      .addCase(fetchComments.pending, (state) => {
+        state.comments = [];
+        state.commentStatus = SubmitStatus.Still;
       })
       .addCase(fetchComments.fulfilled, (state, action) => {
         state.comments = action.payload;
@@ -67,7 +71,7 @@ export const siteData = createSlice({
         state.commentStatus = SubmitStatus.Pending;
       })
       .addCase(postComment.fulfilled, (state, action) => {
-        state.comments = action.payload;
+        state.comments = [action.payload, ...state.comments].slice(0, MAX_COMMENTS);
         state.commentStatus = SubmitStatus.Fullfilled;
       })
       .addCase(postComment.rejected, (state) => {
@@ -78,11 +82,12 @@ export const siteData = createSlice({
         state.offers = state.offers.map((offer) => offer.id === updatedOffer.id ? updatedOffer : offer);
 
         if (state.offer && state.offer.id === updatedOffer.id) {
-          state.offer = updatedOffer;
+          state.offer.isFavorite = updatedOffer.isFavorite;
         }
 
+        state.premiumOffers = state.premiumOffers.map((offer) => offer.id === updatedOffer.id ? updatedOffer : offer);
         if (updatedOffer.isFavorite) {
-          state.favoriteOffers = state.favoriteOffers.concat(updatedOffer);
+          state.favoriteOffers = state.favoriteOffers.filter((offer) => offer.id !== updatedOffer.id).concat(updatedOffer);
         } else {
           state.favoriteOffers = state.favoriteOffers.filter((favoriteOffer) => favoriteOffer.id !== updatedOffer.id);
         }

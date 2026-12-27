@@ -26,7 +26,7 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
     e.preventDefault();
 
     onSubmit({
-      comment: text,
+      comment: text.trim(),
       rating
     });
   };
@@ -72,6 +72,8 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
         className="reviews__textarea form__textarea"
         id="review"
         name="review"
+        minLength={MIN_COMMENT_LENGTH}
+        maxLength={MAX_COMMENT_LENGTH}
         placeholder="Tell how was your stay, what you like and what can be improved"
         value={text}
         onChange={handleTextareaChange}
@@ -84,7 +86,7 @@ const ReviewForm = ({ onSubmit, submitStatus }: ReviewFormProps) => {
             between <b className="reviews__text-amount">{MIN_COMMENT_LENGTH} and {MAX_COMMENT_LENGTH} characters</b>.
         </p>
         <button
-          disabled={isSubmiting || !rating || (text.length < MIN_COMMENT_LENGTH || text.length > MAX_COMMENT_LENGTH)}
+          disabled={isSubmiting || !rating || (text.trim().length < MIN_COMMENT_LENGTH || text.length > MAX_COMMENT_LENGTH)}
           className="reviews__submit form__submit button"
           type="submit"
         >

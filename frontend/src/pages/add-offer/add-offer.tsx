@@ -9,11 +9,12 @@ const emptyOffer: NewOffer = {
   description: '',
   city: { name: CITIES[0], location: CityLocation[CITIES[0]] },
   previewImage: '',
+  images: [],
   isPremium: false,
   type: 'apartment',
   bedrooms: 1,
   maxAdults: 1,
-  price: 0,
+  price: 100,
   goods: [],
   location: CityLocation[CITIES[0]],
 };
