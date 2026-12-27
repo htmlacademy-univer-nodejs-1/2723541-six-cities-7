@@ -53,7 +53,7 @@ export type Offer = OfferListItem & {
   bedrooms: number;
   description: string;
   goods: string[];
-  host: User;
+  host: User | null;
   images: string[];
   maxAdults: number;
 };

@@ -87,8 +87,8 @@ const PropertyDetails = ({ rating, type, bedrooms, maxAdults, price, goods }: Of
   </>
 );
 
-const PropertyHost = ({ host, description }: Pick<Offer, 'host' | 'description'>) => (
-  <div className="property__host">
+const HostInfo = ({ host }: { host: NonNullable<Offer['host']> }) => (
+  <>
     <h2 className="property__host-title">Meet the host</h2>
     <div className="property__host-user user">
       <div
@@ -109,6 +109,12 @@ const PropertyHost = ({ host, description }: Pick<Offer, 'host' | 'description'>
         <span className="property__user-status">Pro</span>
       )}
     </div>
+  </>
+);
+
+const PropertyHost = ({ host, description }: Pick<Offer, 'host' | 'description'>) => (
+  <div className="property__host">
+    {host ? <HostInfo host={host} /> : <p>Host information is unavailable.</p>}
     <div className="property__description">
       <p className="property__text">{description}</p>
     </div>
@@ -145,7 +151,12 @@ const Property = (): JSX.Element | null => {
   }
 
   if (!offer) {
-    return null;
+    return (
+      <main className="page__main container">
+        <p>Unable to load this offer.</p>
+        <Link to={AppRoute.Root}>Back to offers</Link>
+      </main>
+    );
   }
 
   const {
@@ -159,7 +170,7 @@ const Property = (): JSX.Element | null => {
     city,
     location,
   } = offer;
-  const isAuthor = host.email === user;
+  const isAuthor = isAuthorized && host?.email === user;
   const locations = premiumOffers.map(
     ({ id: premiumId, location: premiumLocation }) => ({
       id: premiumId,
