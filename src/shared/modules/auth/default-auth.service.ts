@@ -7,7 +7,7 @@ import { Component } from '../../types/index.js';
 import type { Logger } from '../../libs/logger/index.js';
 import type { UserEntity, UserService } from '../user/index.js';
 import type { LoginUserDto } from '../user/dto/login-user.dto.js';
-import type { TokenPayload } from './types/TokenPayload.js';
+import type { TokenPayload } from './types/token-payload.type.js';
 import type { Config, RestSchema } from '../../libs/config/index.js';
 import { HttpError } from '../../libs/rest/index.js';
 import { StatusCodes } from 'http-status-codes';

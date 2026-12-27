@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { trimText } from '../../../helpers/common.js';
 import {
   IsInt,
   IsMongoId,
@@ -10,6 +12,7 @@ import {
 import { CreateCommentValidationMessage } from './create-comment.messages.js';
 
 export class CreateCommentDto {
+  @Transform(trimText)
   @IsString({ message: CreateCommentValidationMessage.text.invalidFormat })
   @MinLength(5, { message: CreateCommentValidationMessage.text.minLength })
   @MaxLength(1024, { message: CreateCommentValidationMessage.text.maxLength })

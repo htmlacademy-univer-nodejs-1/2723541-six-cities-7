@@ -85,13 +85,4 @@ export class DefaultFavoriteService implements FavoriteService {
 
     return favorite !== null;
   }
-
-  public async deleteByOfferId(offerId: string): Promise<number> {
-    const result = await this.favoriteModel
-      .deleteMany({ offerId })
-      .exec();
-
-    this.logger.info(`Deleted ${result.deletedCount} favorite records for offer ${offerId}`);
-    return result.deletedCount;
-  }
 }

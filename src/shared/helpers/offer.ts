@@ -3,6 +3,7 @@ import { Amenity } from '../types/amenity.enum.js';
 import { CityName } from '../types/city-name.enum.js';
 import { HousingType } from '../types/housing-type.enum.js';
 import { UserType } from '../types/user-type.enum.js';
+import { isDateString } from 'class-validator';
 
 export function createOffer(offerData: string): Offer {
   const [
@@ -28,6 +29,10 @@ export function createOffer(offerData: string): Offer {
     latitude,
     longitude
   ] = offerData.replace('\n', '').split('\t');
+
+  if (!isDateString(postDate, { strict: true })) {
+    throw new Error('Некорректная дата публикации в TSV');
+  }
 
   const location = {
     latitude: Number(latitude),

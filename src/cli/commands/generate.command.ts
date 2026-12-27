@@ -3,29 +3,25 @@ import { TSVOfferGenerator } from '../../shared/libs/offer-generator/tsv-offer-g
 import { MockServerData } from '../../shared/types/mock-server-data.type.js';
 import { Command } from './command.interface.js';
 import { TSVFileWriter } from '../../shared/libs/file-writer/tsv-file-writer.js';
-import { getErrorMessage } from '../../shared/helpers/index.js';
 
 
 export class GenerateCommand implements Command {
-  private initialData: MockServerData;
-
   public getName(): string {
     return '--generate';
   }
 
-  private async load(url: string) {
+  private static async load(url: string): Promise<MockServerData> {
     try {
-      this.initialData = await got.get(url).json();
+      return await got.get(url).json<MockServerData>();
     } catch (error) {
-      throw new Error(`Не удалось загрузить данные с URL: ${url}`);
+      throw new Error('Не удалось загрузить данные для генерации предложений');
     }
   }
 
-  private async write(filePath: string, offerCount: number) {
-    const tsvOfferGenerator = new TSVOfferGenerator(this.initialData);
-    const tsvFileWriter = new TSVFileWriter(filePath);
+  private static *generateRows(data: MockServerData, offerCount: number): Generator<string> {
+    const tsvOfferGenerator = new TSVOfferGenerator(data);
     for (let i = 0; i < offerCount; i++) {
-      await tsvFileWriter.write(tsvOfferGenerator.generate());
+      yield tsvOfferGenerator.generate();
     }
   }
 
@@ -33,29 +29,18 @@ export class GenerateCommand implements Command {
     const [count, filePath, url] = parameters;
 
     if (!count || !filePath || !url) {
-      console.error('Ошибка: недостаточно аргументов для команды --generate');
-      console.info(
-        'Использование: cli.js --generate <count> <filePath> <url>'
-      );
-      return;
+      throw new Error('Использование: cli.js --generate <count> <filePath> <url>');
     }
 
-    const offerCount = Number.parseInt(count, 10);
+    const offerCount = Number(count);
 
-    if (!Number.isInteger(offerCount) || offerCount <= 0) {
-      console.error('Количество предложений должно быть положительным целым числом');
-      return;
+    if (!/^\d+$/.test(count) || !Number.isSafeInteger(offerCount) || offerCount <= 0) {
+      throw new Error('Количество предложений должно быть положительным целым числом');
     }
 
-    try {
-      await this.load(url);
-      await this.write(filePath, offerCount);
-      console.info(`Файл ${filePath} успешно создан с ${offerCount} предложениями`);
-    } catch (error: unknown) {
-      console.error(
-        'Не удалось сгенерировать данные'
-      );
-      console.error(getErrorMessage(error));
-    }
+    const data = await GenerateCommand.load(url);
+    const writer = new TSVFileWriter(filePath);
+    await writer.write(GenerateCommand.generateRows(data, offerCount));
+    console.info(`Файл ${filePath} успешно создан с ${offerCount} предложениями`);
   }
 }

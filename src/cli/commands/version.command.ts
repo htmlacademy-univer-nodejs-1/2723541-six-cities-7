@@ -38,17 +38,6 @@ export class VersionCommand implements Command {
   }
 
   public async execute(..._parameters: string[]): Promise<void> {
-    try {
-      const version = this.readVersion();
-      console.info(chalk.green.bold(version));
-    } catch (error: unknown) {
-      console.error(
-        chalk.red(`Failed to read version from ${this.filePath}`)
-      );
-
-      if (error instanceof Error) {
-        console.error(chalk.redBright(error.message));
-      }
-    }
+    console.info(chalk.green.bold(this.readVersion()));
   }
 }

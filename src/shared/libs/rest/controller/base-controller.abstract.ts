@@ -13,19 +13,15 @@ const DEFAULT_CONTENT_TYPE = 'application/json';
 
 @injectable()
 export abstract class BaseController implements Controller {
-  private readonly _router: Router;
+  public readonly router: Router;
 
   @inject(Component.PathTransformer)
-  private pathTranformer: PathTransformer;
+  private pathTransformer: PathTransformer;
 
   constructor(
     protected readonly logger: Logger
   ) {
-    this._router = Router();
-  }
-
-  get router() {
-    return this._router;
+    this.router = Router();
   }
 
   public addRoute<
@@ -42,12 +38,12 @@ export abstract class BaseController implements Controller {
       ...(middlewareHandlers ?? []),
       wrapperAsyncHandler,
     ];
-    this._router[route.method](route.path, ...allHandlers);
+    this.router[route.method](route.path, ...allHandlers);
     this.logger.info(`Route added: ${route.method.toUpperCase()} ${route.path}`);
   }
 
   public send<T>(res: Response, statusCode: number, data: T): void {
-    const modifiedData = this.pathTranformer.execute(data as Record<string, unknown>);
+    const modifiedData = this.pathTransformer.execute(data as Record<string, unknown>);
     res.type(DEFAULT_CONTENT_TYPE)
       .status(statusCode)
       .json(modifiedData);

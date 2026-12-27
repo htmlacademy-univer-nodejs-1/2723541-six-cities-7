@@ -7,5 +7,4 @@ export interface FavoriteService {
   add(dto: CreateFavoriteDto): Promise<DocumentType<FavoriteEntity>>;
   remove(dto: CreateFavoriteDto): Promise<DocumentType<FavoriteEntity> | null>;
   exists(dto: CreateFavoriteDto): Promise<boolean>;
-  deleteByOfferId(offerId: string): Promise<number>;
 }

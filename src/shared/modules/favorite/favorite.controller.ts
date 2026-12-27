@@ -58,7 +58,7 @@ export class FavoriteController extends BaseController {
     });
   }
 
-  private toOfferListItemRdo(
+  private static toOfferListItemRdo(
     offer: DocumentType<OfferEntity> | null,
     isFavorite: boolean,
   ): OfferListItemRdo {
@@ -76,10 +76,9 @@ export class FavoriteController extends BaseController {
   public async index(req: Request, res: Response): Promise<void> {
     const { id: userId } = getTokenPayload(req);
     const favorites = await this.favoriteService.findByUserId(userId);
-    const offers = favorites
-      .map((favorite) => favorite.offerId)
-      .filter(isDocument)
-      .map((offer) => this.toOfferListItemRdo(offer, true));
+    const offers = favorites.flatMap(({ offerId }) =>
+      isDocument(offerId) ? [FavoriteController.toOfferListItemRdo(offerId, true)] : []
+    );
 
     this.ok(res, offers);
   }
@@ -94,7 +93,7 @@ export class FavoriteController extends BaseController {
     const offer = await this.offerService.findById(offerId);
 
     await this.favoriteService.add({ userId, offerId });
-    this.ok(res, this.toOfferListItemRdo(offer, true));
+    this.ok(res, FavoriteController.toOfferListItemRdo(offer, true));
   }
 
   public async delete(
@@ -116,6 +115,6 @@ export class FavoriteController extends BaseController {
       );
     }
 
-    this.ok(res, this.toOfferListItemRdo(offer, false));
+    this.ok(res, FavoriteController.toOfferListItemRdo(offer, false));
   }
 }

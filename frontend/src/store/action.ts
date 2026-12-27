@@ -67,7 +67,6 @@ export const fetchOffer = createAsyncThunk<Offer, Offer['id'], { extra: Extra }>
       return Promise.reject(error);
     }
   });
-
 export const postOffer = createAsyncThunk<void, NewOffer, { extra: Extra }>(
   Action.POST_OFFER,
   async (newOffer, { extra, dispatch }) => {

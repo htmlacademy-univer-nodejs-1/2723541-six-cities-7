@@ -37,9 +37,9 @@ export class MongoDatabaseClient implements DatabaseClient {
         this.isConnected = true;
         this.logger.info('Database connection established');
         return;
-      } catch(error) {
+      } catch {
         attempt++;
-        this.logger.error(`Failed to connect to the database. Attempt ${attempt}`, error as Error);
+        this.logger.warn(`Failed to connect to the database. Attempt ${attempt}`);
         await setTimeout(RETRY_TIMEOUT);
       }
     }

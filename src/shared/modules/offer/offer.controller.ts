@@ -21,7 +21,7 @@ import type {
   CreateOfferRequest,
   GetOffersRequest,
 } from './offer-request.type.js';
-import { UpdateOfferDto } from './dto/update-offer.dto.js';
+import { UpdateOfferDto, UpdateOfferData } from './dto/update-offer.dto.js';
 import { OfferListItemRdo } from './rdo/offer-list-item.rdo.js';
 import { OfferRdo } from './rdo/offer.rdo.js';
 import type { ParamOfferId } from './type/param-offerid.type.js';
@@ -68,7 +68,7 @@ export class OfferController extends BaseController {
       middlewares: [
         new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
-        new ValidateDtoMiddleware(UpdateOfferDto),
+        new ValidateDtoMiddleware(UpdateOfferDto, true),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ]
     });
@@ -93,7 +93,7 @@ export class OfferController extends BaseController {
     });
   }
 
-  private toOfferRdo(
+  private static toOfferRdo(
     offer: DocumentType<OfferEntity> | null,
     isFavorite = false,
   ): OfferRdo {
@@ -108,7 +108,7 @@ export class OfferController extends BaseController {
     });
   }
 
-  private toOfferListItemRdo(
+  private static toOfferListItemRdo(
     offer: DocumentType<OfferEntity>,
     isFavorite = false,
   ): OfferListItemRdo {
@@ -165,7 +165,7 @@ export class OfferController extends BaseController {
     const favoriteOfferIds = await this.getFavoriteOfferIds(req.tokenPayload?.id);
 
     this.ok(res, offers.map((offer) =>
-      this.toOfferListItemRdo(offer, favoriteOfferIds.has(offer.id))
+      OfferController.toOfferListItemRdo(offer, favoriteOfferIds.has(offer.id))
     ));
   }
 
@@ -174,7 +174,7 @@ export class OfferController extends BaseController {
     const offer = await this.offerService.create({ ...req.body, authorId });
     await offer.populate('author');
 
-    this.created(res, this.toOfferRdo(offer));
+    this.created(res, OfferController.toOfferRdo(offer));
   }
 
   public async show(
@@ -188,11 +188,11 @@ export class OfferController extends BaseController {
       ? await this.favoriteService.exists({ userId: req.tokenPayload.id, offerId })
       : false;
 
-    this.ok(res, this.toOfferRdo(offer, isFavorite));
+    this.ok(res, OfferController.toOfferRdo(offer, isFavorite));
   }
 
   public async update(
-    req: Request<ParamOfferId, unknown, UpdateOfferDto>,
+    req: Request<ParamOfferId, unknown, UpdateOfferData>,
     res: Response,
   ): Promise<void> {
     const { params, body } = req;
@@ -202,7 +202,7 @@ export class OfferController extends BaseController {
     const offer = await this.offerService.updateById(offerId, body);
     const isFavorite = await this.favoriteService.exists({ userId, offerId });
 
-    this.ok(res, this.toOfferRdo(offer, isFavorite));
+    this.ok(res, OfferController.toOfferRdo(offer, isFavorite));
   }
 
   public async delete(
@@ -226,7 +226,7 @@ export class OfferController extends BaseController {
     const offers = await this.offerService.findPremium(city);
     const favoriteOfferIds = await this.getFavoriteOfferIds(req.tokenPayload?.id);
     this.ok(res, offers.map((offer) =>
-      this.toOfferListItemRdo(offer, favoriteOfferIds.has(offer.id))
+      OfferController.toOfferListItemRdo(offer, favoriteOfferIds.has(offer.id))
     ));
   }
 

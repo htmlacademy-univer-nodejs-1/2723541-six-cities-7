@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
-import { CLIApplication, HelpCommand, ImportCommand, VersionCommand, GenerateCommand } from './cli/index.js';
 import 'reflect-metadata';
+import { CLIApplication, HelpCommand, ImportCommand, VersionCommand, GenerateCommand } from './cli/index.js';
+import { getErrorMessage } from './shared/helpers/common.js';
+import chalk from 'chalk';
 
-function bootstrap() {
+async function bootstrap(): Promise<void> {
   const cliApplication = new CLIApplication();
   cliApplication.registerCommand([
     new HelpCommand(),
@@ -12,7 +14,12 @@ function bootstrap() {
     new GenerateCommand()
   ]);
 
-  cliApplication.processCommand(process.argv);
+  await cliApplication.processCommand(process.argv);
 }
 
-bootstrap();
+try {
+  await bootstrap();
+} catch (error) {
+  console.error(chalk.red(getErrorMessage(error)));
+  process.exitCode = 1;
+}
